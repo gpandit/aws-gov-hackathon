@@ -5,12 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dubai Government Support Portal</title>
 <style>
-  :root { --bg:#f4f6f8; --pri:#0b5cad; --dark:#0b3d75; --side:268px; }
+  @font-face { font-family:"Dubai"; font-weight:400; src:url(/static/fonts/DubaiRegular.woff2) format("woff2"); font-display:swap; }
+  @font-face { font-family:"Dubai"; font-weight:500; src:url(/static/fonts/DubaiMedium.woff2) format("woff2"); font-display:swap; }
+  @font-face { font-family:"Dubai"; font-weight:700; src:url(/static/fonts/DubaiBold.woff2) format("woff2"); font-display:swap; }
+  :root { --bg:#f4f7f7; --pri:#006A67; --dark:#003735; --side:268px; }
   * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif; background:var(--bg); color:#1b1f23; }
+  body { margin:0; font:400 16px/1.6 "Dubai",system-ui,"Segoe UI",Tahoma,sans-serif; background:var(--bg); color:#1b1f23; }
   [hidden] { display:none !important; }
   header { position:sticky; top:0; z-index:30; height:56px; background:var(--pri); color:#fff; padding:0 16px; display:flex; align-items:center; gap:12px; }
-  header h1 { margin:0; font-size:18px; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .home { display:flex; align-items:center; gap:10px; flex:1; min-width:0; color:#fff; text-decoration:none; border-radius:8px; }
+  .home:hover h1 { text-decoration:underline; }
+  header h1 { margin:0; font-size:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #burger { display:none; width:40px; height:40px; background:none; border:0; color:#fff; font-size:26px; cursor:pointer; border-radius:8px; }
   #burger:focus-visible, #avatar:focus-visible, nav a:focus-visible { outline:3px solid #fbbf24; outline-offset:2px; }
 
@@ -18,7 +23,7 @@
   nav { width:var(--side); flex:none; background:#fff; border-inline-end:1px solid #e2e8f0; padding:16px 10px; }
   nav h2 { margin:4px 10px 10px; font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:#64748b; }
   nav a { display:flex; align-items:center; gap:10px; padding:10px 12px; margin-bottom:4px; border-radius:10px; color:#1b1f23; text-decoration:none; }
-  nav a:hover { background:#eef4fb; } nav a[aria-current=page] { background:#dbeafe; color:var(--dark); font-weight:600; }
+  nav a:hover { background:#E3FFFD; } nav a[aria-current=page] { background:#D0F5F4; color:var(--dark); font-weight:600; }
   nav .ic { font-size:20px; width:26px; text-align:center; }
   main { flex:1; padding:32px; max-width:900px; }
 
@@ -27,7 +32,23 @@
   .facts { display:flex; gap:12px; flex-wrap:wrap; margin:18px 0; }
   .fact { flex:1 1 140px; background:#f1f5f9; border-radius:10px; padding:10px 14px; } .fact b { display:block; font-size:20px; color:var(--dark); }
   .panel h3 { margin:22px 0 6px; font-size:16px; color:var(--pri); } .panel ul, .panel ol { margin:0; padding-inline-start:22px; } li { margin:4px 0; }
-  .soon { margin-top:24px; padding:14px; border:2px dashed #cbd5e1; border-radius:10px; color:#64748b; text-align:center; }
+  .startbtn { display:inline-block; margin-top:24px; padding:13px 34px; border:0; border-radius:10px; background:#15803d; color:#fff; font:700 17px "Dubai",system-ui,sans-serif; text-decoration:none; cursor:pointer; }
+  .startbtn:hover { background:#166534; }
+  .startbtn:focus-visible { outline:3px solid #fbbf24; outline-offset:2px; }
+  .fineaction { margin:-2px 0 10px; padding:0 14px 12px; border:2px solid #15803d; border-top:0; border-radius:0 0 10px 10px; background:#f0fdf4; }
+  .fineaction .startbtn { margin-top:12px; }
+  .startmsg { margin-top:12px; min-height:1.6em; color:#475569; font-weight:500; }
+  .fgroup { margin-top:10px; }
+  .cat { display:flex; justify-content:space-between; align-items:center; width:100%; padding:14px 16px; font:600 17px "Dubai",system-ui,sans-serif; color:var(--dark);
+    background:#f1f5f9; border:2px solid #e2e8f0; border-radius:10px; cursor:pointer; text-align:start; }
+  .cat:hover { border-color:#94a3b8; } .cat[aria-expanded=true] { border-color:var(--pri); background:#E3FFFD; }
+  .cat:focus-visible { outline:3px solid #fbbf24; outline-offset:2px; } .cat .chev { transition:transform .15s; } .cat[aria-expanded=true] .chev { transform:rotate(90deg); }
+  .fnote { margin:10px 0; font-size:14px; color:#64748b; } .fbody { margin-top:8px; }
+  .fine { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; width:100%; margin-bottom:8px; padding:12px 14px; text-align:start;
+    font:inherit; color:inherit; background:#fff; border:2px solid #e2e8f0; border-radius:10px; cursor:pointer; }
+  .fine:hover { border-color:#94a3b8; } .fine[aria-pressed=true] { border-color:#15803d; background:#f0fdf4; }
+  .fine:focus-visible { outline:3px solid #fbbf24; outline-offset:2px; }
+  .fine .fn { font-weight:600; } .fine .fd { font-size:14px; color:#64748b; } .fine .fa { font-weight:700; color:var(--dark); white-space:nowrap; }
   .welcome { text-align:center; padding:48px 24px; color:#475569; }
 
   .acct { position:relative; }
@@ -36,6 +57,7 @@
   #menu .who { padding:12px 14px; border-bottom:1px solid #e2e8f0; } #mail { font-size:14px; color:#475569; word-break:break-all; }
   .badge { display:inline-block; margin-top:4px; padding:1px 8px; border-radius:99px; font-size:12px; background:#dcfce7; color:#166534; } .badge.no { background:#fef3c7; color:#92400e; }
   #menu .item { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; padding:10px 14px; margin:0; border:0; background:#fff; text-align:start; font:inherit; cursor:pointer; }
+  #menu a.item { color:#1b1f23; text-decoration:none; } #menu a.item:hover { background:#f1f5f9; }
   #menu select { font:inherit; padding:4px 8px; border-radius:6px; border:1px solid #94a3b8; }
   #menu button.item:hover { background:#f1f5f9; } #menu button.item { color:#b91c1c; }
   #scrim { display:none; }
@@ -54,11 +76,12 @@
 <body>
 <header>
   <button id="burger" type="button" aria-controls="side" aria-expanded="false">☰</button>
-  <h1 id="brand"></h1>
+  <a class="home" id="homeLink" href="/"><img src="/static/logo.svg" alt="" width="34" height="34"><h1 id="brand"></h1></a>
   <div class="acct">
     <button id="avatar" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><span id="initials" aria-hidden="true"></span></button>
     <div id="menu" role="menu" hidden>
       <div class="who"><b id="fullName"></b><div id="mail" dir="ltr"></div><span id="ver" class="badge" hidden></span></div>
+      <a class="item" id="profileLink" href="/profile" role="menuitem"></a>
       <label class="item"><span id="langLabel"></span>
         <select id="lang" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option></select></label>
       <button id="out" type="button" role="menuitem" class="item"></button>
@@ -75,21 +98,23 @@
 <script src="/static/use_cases.js"></script>
 <script>
 const T = {
-  en: { brand:"Dubai Government Support Portal", nav:"What would you like to do?", acct:"My Account", langL:"Language", out:"Sign out",
+  en: { brand:"Dubai Support Portal", home:"Back to the home page", nav:"What would you like to do?", acct:"My Account", langL:"Language", profile:"My profile", out:"Sign out",
         ver:"✓ Email verified", unver:"Email not verified", menu:"Menu",
         welcomeT:"Welcome", welcomeP:"Choose a service from the menu to see what you can do.",
         docs:"Documents you need", steps:"How it works", fee:"Fee", days:"Processing time", unit:"days",
-        soon:"Placeholder: the actions for this service will appear here." },
-  ar: { brand:"بوابة دعم حكومة دبي", nav:"ماذا تريد أن تفعل؟", acct:"حسابي", langL:"اللغة", out:"تسجيل الخروج",
+        start:"Start Service", fineTitle:"Select the fine you want to pay", fineNone:"No fine selected.", fineSel:"Selected fine: ",
+        startMsg:"Placeholder: this service is not available yet.", varies:"Varies" },
+  ar: { brand:"بوابة دبي للدعم", home:"العودة إلى الصفحة الرئيسية", nav:"ماذا تريد أن تفعل؟", acct:"حسابي", langL:"اللغة", profile:"ملفي الشخصي", out:"تسجيل الخروج",
         ver:"✓ البريد موثّق", unver:"البريد غير موثّق", menu:"القائمة",
         welcomeT:"مرحباً", welcomeP:"اختر خدمة من القائمة لمعرفة ما يمكنك فعله.",
         docs:"المستندات المطلوبة", steps:"كيف تتم الخدمة", fee:"الرسوم", days:"مدة المعالجة", unit:"أيام",
-        soon:"نص تجريبي: ستظهر هنا إجراءات هذه الخدمة." }
+        start:"ابدأ الخدمة", fineTitle:"اختر المخالفة التي تريد دفعها", fineNone:"لم تختر أي مخالفة.", fineSel:"المخالفة المختارة: ",
+        startMsg:"نص تجريبي: هذه الخدمة غير متاحة بعد.", varies:"تختلف" }
 };
 const DOC_AR = {"Expiring ID":"الهوية المنتهية","Passport photo":"صورة شخصية","National ID":"الهوية الوطنية","Lease contract":"عقد الإيجار",
   "Existing license":"الرخصة الحالية","Tax clearance certificate":"شهادة إبراء الذمة الضريبية","Vehicle title":"ملكية المركبة","Insurance certificate":"شهادة التأمين"};
 const $ = id => document.getElementById(id);
-let ME = null, L = localStorage.getItem("ge_lang") || "en";
+let ME = null, FINE = null, CAT = null, L = localStorage.getItem("ge_lang") || "en";
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 
 function currentId(){ return decodeURIComponent(location.hash.slice(1)); }
@@ -113,18 +138,65 @@ function renderContent(){
   }
   const p = el("section", null, "panel"), d = u[L];
   const facts = el("div", null, "facts");
-  for (const [k, v] of [[t.fee, String(u.fee)], [t.days, u.days + " " + t.unit]]) { const f = el("div", null, "fact"); f.append(el("b", v), k); facts.append(f); }
-  const docs = el("ul"); u.docs.forEach(x => docs.append(el("li", L === "ar" ? (DOC_AR[x] || x) : x)));
+  if (u.fee != null) { const f = el("div", null, "fact"); f.append(el("b", String(u.fee)), t.fee); facts.append(f); }
+  if (u.days != null) { const f = el("div", null, "fact"); f.append(el("b", u.days + " " + t.unit), t.days); facts.append(f); }
   const steps = el("ol"); d.steps.forEach(x => steps.append(el("li", x)));
-  p.append(el("h2", u.icon + " " + d.name), el("div", d.dept, "dept"), el("p", d.summary), facts,
-           el("h3", t.docs), docs, el("h3", t.steps), steps, el("div", t.soon, "soon"));
+  p.append(el("h2", u.icon + " " + d.name), el("div", d.dept, "dept"), el("p", d.summary));
+  if (facts.children.length) p.append(facts);
+  if (u.docs && u.docs.length) { const docs = el("ul"); u.docs.forEach(x => docs.append(el("li", L === "ar" ? (DOC_AR[x] || x) : x))); p.append(el("h3", t.docs), docs); }
+  p.append(el("h3", t.steps), steps);
+  if (u.fineGroups) p.append(fineList(u));  // its Start Service button sits under the selected fine
+  else if (u.start) { const b = el("a", t.start, "startbtn"); b.href = u.start; p.append(b); }
+  else {
+    // Placeholder: the real service flow is not built yet.
+    const b = el("button", t.start, "startbtn"), msg = el("div", null, "startmsg"); b.type = "button"; msg.setAttribute("role", "status");
+    b.onclick = () => { msg.textContent = t.startMsg; };
+    p.append(b, msg);
+  }
   c.replaceChildren(p);
+}
+function fineList(u){
+  const t = T[L], box = el("div");
+  box.append(el("h3", t.fineTitle));
+  const buttons = [];
+  // One Start Service block that moves to sit directly under whichever fine is selected.
+  const action = el("div", null, "fineaction"), go = el("button", t.start, "startbtn"), msg = el("div", null, "startmsg");
+  go.type = "button"; msg.setAttribute("role", "status");
+  go.onclick = () => { msg.textContent = t.startMsg + " " + t.fineSel + FINE.name; };
+  action.append(go, msg);
+  u.fineGroups.forEach((g, gi) => {
+    const grp = el("div", null, "fgroup"), open = CAT === gi;
+    const head = el("button", null, "cat"); head.type = "button"; head.setAttribute("aria-expanded", String(open));
+    head.append(el("span", g.title[L]), el("span", "›", "chev"));
+    grp.append(head);
+    if (open) {
+      const body = el("div", null, "fbody");
+      body.append(el("div", g.note[L], "fnote"));
+      g.fines.forEach(f => {
+        const b = el("button", null, "fine"), left = el("span");
+        b.type = "button"; b.setAttribute("aria-pressed", String(FINE && FINE.id === f.id));
+        left.append(el("div", f.n[L], "fn")); if (f.d[L]) left.append(el("div", f.d[L], "fd"));
+        b.append(left, el("span", f.a[L], "fa"));
+        b.onclick = () => {
+          FINE = { id: f.id, name: f.n[L] }; msg.textContent = "";
+          buttons.forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+          b.after(action); go.focus({ preventScroll: true });
+        };
+        buttons.push(b); body.append(b);
+        if (FINE && FINE.id === f.id) body.append(action);
+      });
+      grp.append(body);
+    }
+    head.onclick = () => { CAT = open ? null : gi; renderContent(); };
+    box.append(grp);
+  });
+  return box;
 }
 function showVerified(){ const v = $("ver"); if (!ME) return; v.hidden = false; v.className = "badge" + (ME.email_verified ? "" : " no");
   v.textContent = ME.email_verified ? T[L].ver : T[L].unver; }
 function applyLang(){
   const t = T[L]; document.documentElement.lang = L; document.documentElement.dir = L === "ar" ? "rtl" : "ltr"; document.title = t.brand;
-  $("brand").textContent = t.brand; $("out").textContent = t.out; $("langLabel").textContent = t.langL;
+  $("brand").textContent = t.brand; $("homeLink").title = $("homeLink").ariaLabel = t.home; $("out").textContent = t.out; $("profileLink").textContent = t.profile; $("langLabel").textContent = t.langL;
   $("avatar").title = $("avatar").ariaLabel = t.acct; $("burger").ariaLabel = t.menu; $("lang").value = L;
   showVerified(); renderMenu(); renderContent();
 }
@@ -136,8 +208,8 @@ $("scrim").onclick = () => setOpen(false);
 $("avatar").onclick = e => { e.stopPropagation(); toggleAccount($("menu").hidden); };
 document.addEventListener("click", e => { if (!$("menu").contains(e.target)) toggleAccount(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { toggleAccount(false); setOpen(false); } });
-window.addEventListener("hashchange", () => { renderMenu(); renderContent(); setOpen(false); $("content").focus(); });
-$("lang").onchange = e => { L = e.target.value; localStorage.setItem("ge_lang", L); applyLang(); };
+window.addEventListener("hashchange", () => { FINE = null; CAT = null; renderMenu(); renderContent(); setOpen(false); $("content").focus(); });
+$("lang").onchange = e => { L = e.target.value; FINE = null; CAT = null; localStorage.setItem("ge_lang", L); applyLang(); };
 $("out").onclick = async () => { await fetch("/api/auth/logout", {method:"POST"}); location.href = "/"; };
 
 (async function init(){

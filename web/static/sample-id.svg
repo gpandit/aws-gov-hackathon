@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 250" role="img" aria-label="Sample identity card. The 15-digit ID number, starting with 784, is highlighted on the front of the card.">
+  <defs><linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2FFFD"/><stop offset="1" stop-color="#D0F5F4"/></linearGradient></defs>
+  <rect x="6" y="6" width="348" height="214" rx="16" fill="url(#c)" stroke="#006A67" stroke-width="2"/>
+  <rect x="6" y="6" width="348" height="44" rx="16" fill="#006A67"/><rect x="6" y="34" width="348" height="16" fill="#006A67"/>
+  <text x="20" y="34" fill="#fff" font-family="Dubai, system-ui, sans-serif" font-size="15" font-weight="700">SAMPLE ID CARD</text>
+  <text x="340" y="34" fill="#D0F5F4" font-family="Dubai, system-ui, sans-serif" font-size="11" text-anchor="end">not a real document</text>
+  <rect x="20" y="66" width="82" height="104" rx="6" fill="#fff" stroke="#99a" stroke-dasharray="4 3"/>
+  <circle cx="61" cy="104" r="17" fill="#c6d0d0"/><path d="M30 160c4-24 22-30 31-30s27 6 31 30z" fill="#c6d0d0"/>
+  <text x="118" y="76" fill="#475569" font-family="Dubai, system-ui, sans-serif" font-size="11">ID Number</text>
+  <rect x="113" y="82" width="228" height="32" rx="6" fill="#FFF3B0" stroke="#D9480F" stroke-width="3"/>
+  <text x="227" y="105" fill="#1b1f23" font-family="ui-monospace, Menlo, monospace" font-size="19" font-weight="700" text-anchor="middle">784-1990-1234567-6</text>
+  <text x="118" y="136" fill="#475569" font-family="Dubai, system-ui, sans-serif" font-size="11">Name</text>
+  <text x="118" y="153" fill="#1b1f23" font-family="Dubai, system-ui, sans-serif" font-size="14">Sample Name</text>
+  <text x="118" y="176" fill="#475569" font-family="Dubai, system-ui, sans-serif" font-size="11">Nationality</text>
+  <text x="118" y="193" fill="#1b1f23" font-family="Dubai, system-ui, sans-serif" font-size="14">Sample</text>
+  <path d="M227 118v18" stroke="#D9480F" stroke-width="0"/>
+</svg>

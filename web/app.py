@@ -3,12 +3,14 @@ import json
 import os
 import re
 import secrets
+import socket
 import time
 import uuid
 from collections import defaultdict
 from pathlib import Path
 
 import boto3
+import segno
 from botocore.exceptions import ClientError
 from flask import Flask, jsonify, redirect, request, send_from_directory, session
 
@@ -45,14 +47,13 @@ if not secret_file.exists():
     secret_file.write_text(secrets.token_hex(32))
     secret_file.chmod(0o600)
 app.secret_key = secret_file.read_text()
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+app.config.update(MAX_CONTENT_LENGTH=8 * 1024 * 1024, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
                   PERMANENT_SESSION_LIFETIME=8 * 3600)
 
 idp = boto3.client("cognito-idp", region_name=REGION)  # unauthenticated auth calls use the app client id
 admin = idp
 agent = boto3.client("bedrock-agentcore", region_name=REGION)
 
-PENDING = {}  # pending_id -> {"session", "email", "tries", "ts"}; Cognito's session token is too large for a cookie
 HITS = defaultdict(list)
 
 
@@ -83,6 +84,8 @@ def portal():
 
 @app.get("/login")
 def login_page():
+    if current_user():  # already signed in: nothing to do here
+        return redirect("/app")
     return send_from_directory("static", "login.html")
 
 
@@ -94,80 +97,158 @@ def me():
             else (jsonify(error="not signed in"), 401))
 
 
-@app.post("/api/auth/start")
-def auth_start():
-    b = request.get_json(force=True, silent=True) or {}
-    email = str(b.get("email", "")).strip().lower()
-    first = str(b.get("first_name", "")).strip()
-    last = str(b.get("last_name", "")).strip()
-    if not EMAIL_RE.match(email) or not NAME_RE.match(first) or not NAME_RE.match(last):
+PW_MIN = 10
+
+
+def password_problems(pw):
+    """The same rule as the Cognito pool: 10+ characters, an uppercase letter and a number."""
+    out = []
+    if len(pw) < PW_MIN:
+        out.append("length")
+    if not re.search(r"[A-Z]", pw):
+        out.append("upper")
+    if not re.search(r"\d", pw):
+        out.append("number")
+    if len(pw) > 128:
+        out.append("too_long")
+    return out
+
+
+def cognito_error(e):
+    code = e.response["Error"]["Code"]
+    app.logger.error("cognito error: %s", code)  # the code only: never the request or the user
+    table = {"InvalidPasswordException": ("weak_password", 400), "UsernameExistsException": ("account_exists", 409),
+             "CodeMismatchException": ("invalid_code", 400), "ExpiredCodeException": ("expired_code", 400),
+             "NotAuthorizedException": ("invalid_credentials", 401), "UserNotConfirmedException": ("not_active", 403),
+             "PasswordResetRequiredException": ("reset_required", 403), "LimitExceededException": ("too_many_requests", 429),
+             "TooManyRequestsException": ("too_many_requests", 429), "TooManyFailedAttemptsException": ("too_many_requests", 429),
+             "UserNotFoundException": ("invalid_credentials", 401), "InvalidParameterException": ("invalid_input", 400)}
+    name, status = table.get(code, ("unavailable", 502))
+    return jsonify(error=name), status
+
+
+def body():
+    return request.get_json(force=True, silent=True) or {}
+
+
+def clean_email(v):
+    v = str(v or "").strip().lower()
+    return v if EMAIL_RE.match(v) else None
+
+
+def guard(email):
+    return limited(("ip", request.remote_addr), 20) or (email and limited(("email", email), 10))
+
+
+@app.post("/api/auth/register")
+def auth_register():
+    b = body()
+    email, first, last = clean_email(b.get("email")), str(b.get("first_name", "")).strip(), str(b.get("last_name", "")).strip()
+    pw, confirm = str(b.get("password", "")), str(b.get("confirm", ""))
+    if not email or not NAME_RE.match(first) or not NAME_RE.match(last):
         return jsonify(error="invalid_input"), 400
-    if limited(("ip", request.remote_addr), 10) or limited(("email", email), 5):
+    if pw != confirm:
+        return jsonify(error="password_mismatch"), 400
+    if password_problems(pw):
+        return jsonify(error="weak_password"), 400
+    if guard(email):
         return jsonify(error="too_many_requests"), 429
     try:
-        try:
-            admin.admin_create_user(
-                UserPoolId=POOL_ID, Username=email, MessageAction="SUPPRESS",
-                UserAttributes=[{"Name": "email", "Value": email}, {"Name": "email_verified", "Value": "true"},
-                                {"Name": "given_name", "Value": first}, {"Name": "family_name", "Value": last}])
-            # Random permanent password that nobody sees: sign-in is by email code only.
-            admin.admin_set_user_password(UserPoolId=POOL_ID, Username=email,
-                                          Password=secrets.token_urlsafe(24) + "aA1!", Permanent=True)
-        except ClientError as e:
-            if e.response["Error"]["Code"] != "UsernameExistsException":
-                raise
-        r = idp.initiate_auth(ClientId=CLIENT_ID, AuthFlow="USER_AUTH",
-                              AuthParameters={"USERNAME": email, "PREFERRED_CHALLENGE": "EMAIL_OTP"})
-        if r.get("ChallengeName") == "SELECT_CHALLENGE":
-            r = idp.respond_to_auth_challenge(ClientId=CLIENT_ID, ChallengeName="SELECT_CHALLENGE",
-                                              Session=r["Session"],
-                                              ChallengeResponses={"USERNAME": email, "ANSWER": "EMAIL_OTP"})
-        if r.get("ChallengeName") != "EMAIL_OTP":
-            return jsonify(error="unavailable"), 502
+        idp.sign_up(ClientId=CLIENT_ID, Username=email, Password=pw,
+                    UserAttributes=[{"Name": "email", "Value": email}, {"Name": "given_name", "Value": first},
+                                    {"Name": "family_name", "Value": last}])
     except ClientError as e:
-        app.logger.error("auth start failed: %s", e.response["Error"]["Code"])
-        return jsonify(error="unavailable"), 502
-    pid = secrets.token_urlsafe(24)
-    PENDING[pid] = {"session": r["Session"], "email": email, "tries": 0, "ts": time.time()}
-    session["pending"] = pid
+        if e.response["Error"]["Code"] == "UsernameExistsException":
+            try:  # an account that was never activated just gets a fresh code
+                idp.resend_confirmation_code(ClientId=CLIENT_ID, Username=email)
+                return jsonify(ok=True, resent=True)
+            except ClientError:
+                return jsonify(error="account_exists"), 409
+        return cognito_error(e)
+    return jsonify(ok=True)  # the account stays inactive until the emailed code is confirmed
+
+
+@app.post("/api/auth/resend")
+def auth_resend():
+    email = clean_email(body().get("email"))
+    if not email or guard(email):
+        return jsonify(error="too_many_requests" if email else "invalid_input"), 429 if email else 400
+    try:
+        idp.resend_confirmation_code(ClientId=CLIENT_ID, Username=email)
+    except ClientError as e:
+        app.logger.error("resend: %s", e.response["Error"]["Code"])
+    return jsonify(ok=True)  # same answer whether or not the account exists
+
+
+@app.post("/api/auth/confirm")
+def auth_confirm():
+    b = body()
+    email, code = clean_email(b.get("email")), re.sub(r"\s", "", str(b.get("code", "")))
+    if not email or not re.fullmatch(r"\d{6}", code):
+        return jsonify(error="invalid_code"), 400
+    if guard(email):
+        return jsonify(error="too_many_requests"), 429
+    try:
+        idp.confirm_sign_up(ClientId=CLIENT_ID, Username=email, ConfirmationCode=code)
+    except ClientError as e:
+        return cognito_error(e)
+    return jsonify(ok=True)  # the account is now active
+
+
+@app.post("/api/auth/login")
+def auth_login():
+    b = body()
+    email, pw = clean_email(b.get("email")), str(b.get("password", ""))
+    if not email or not pw or len(pw) > 256:
+        return jsonify(error="invalid_credentials"), 401
+    if guard(email):
+        return jsonify(error="too_many_requests"), 429
+    try:
+        r = idp.initiate_auth(ClientId=CLIENT_ID, AuthFlow="USER_PASSWORD_AUTH",
+                              AuthParameters={"USERNAME": email, "PASSWORD": pw})
+        if "AuthenticationResult" not in r:
+            return jsonify(error="unavailable"), 502
+        info = idp.get_user(AccessToken=r["AuthenticationResult"]["AccessToken"])
+    except ClientError as e:
+        return cognito_error(e)
+    attrs = {a["Name"]: a["Value"] for a in info["UserAttributes"]}
+    session.clear()
+    session.permanent = True
+    session["user"] = {"sub": attrs["sub"], "email": attrs.get("email", email),
+                       "first_name": attrs.get("given_name", ""), "last_name": attrs.get("family_name", ""),
+                       "email_verified": attrs.get("email_verified") == "true"}
     return jsonify(ok=True)
 
 
-@app.post("/api/auth/verify")
-def auth_verify():
-    b = request.get_json(force=True, silent=True) or {}
-    code = re.sub(r"\s", "", str(b.get("code", "")))
-    p = PENDING.get(session.get("pending", ""))
-    if not p or time.time() - p["ts"] > 600:
-        return jsonify(error="expired"), 400
-    if not re.fullmatch(r"\d{6,8}", code):
-        return jsonify(error="invalid_code"), 400
-    p["tries"] += 1
-    if p["tries"] > 5:
-        PENDING.pop(session.pop("pending", ""), None)
-        return jsonify(error="too_many_attempts"), 429
+@app.post("/api/auth/forgot")
+def auth_forgot():
+    email = clean_email(body().get("email"))
+    if not email or guard(email):
+        return jsonify(error="too_many_requests" if email else "invalid_input"), 429 if email else 400
     try:
-        r = idp.respond_to_auth_challenge(
-            ClientId=CLIENT_ID, ChallengeName="EMAIL_OTP", Session=p["session"],
-            ChallengeResponses={"USERNAME": p["email"], "EMAIL_OTP_CODE": code})
+        idp.forgot_password(ClientId=CLIENT_ID, Username=email)
     except ClientError as e:
-        err = e.response["Error"]["Code"]
-        app.logger.error("auth verify failed: %s", err)
-        if err == "CodeMismatchException":
-            p["session"] = e.response.get("Session", p["session"])  # Cognito issues a fresh session for a retry
-            return jsonify(error="invalid_code"), 400
-        PENDING.pop(session.pop("pending", ""), None)
-        return jsonify(error="expired"), 400
-    if "AuthenticationResult" not in r:
+        app.logger.error("forgot: %s", e.response["Error"]["Code"])
+    return jsonify(ok=True)  # same answer whether or not the account exists
+
+
+@app.post("/api/auth/reset")
+def auth_reset():
+    b = body()
+    email, code = clean_email(b.get("email")), re.sub(r"\s", "", str(b.get("code", "")))
+    pw, confirm = str(b.get("password", "")), str(b.get("confirm", ""))
+    if not email or not re.fullmatch(r"\d{6}", code):
         return jsonify(error="invalid_code"), 400
-    info = idp.get_user(AccessToken=r["AuthenticationResult"]["AccessToken"])
-    attrs = {a["Name"]: a["Value"] for a in info["UserAttributes"]}
-    PENDING.pop(session.pop("pending", ""), None)
-    session.clear()
-    session.permanent = True
-    session["user"] = {"sub": attrs["sub"], "email": attrs.get("email", p["email"]),
-                       "first_name": attrs.get("given_name", ""), "last_name": attrs.get("family_name", ""),
-                       "email_verified": attrs.get("email_verified") == "true"}
+    if pw != confirm:
+        return jsonify(error="password_mismatch"), 400
+    if password_problems(pw):
+        return jsonify(error="weak_password"), 400
+    if guard(email):
+        return jsonify(error="too_many_requests"), 429
+    try:
+        idp.confirm_forgot_password(ClientId=CLIENT_ID, Username=email, ConfirmationCode=code, Password=pw)
+    except ClientError as e:
+        return cognito_error(e)
     return jsonify(ok=True)
 
 
@@ -213,5 +294,365 @@ def chat():
         return jsonify(error=f"agent call failed ({type(e).__name__})"), 502
 
 
+# ---------------------------------------------------------------------------------------------
+# Network exposure. By default the server listens on this computer only. Set HOST=0.0.0.0 so a
+# phone on the same Wi-Fi can open the scan page; even then, devices other than this computer
+# can reach ONLY the phone scan page and its upload endpoint.
+# ---------------------------------------------------------------------------------------------
+PHONE_OK_PREFIXES = ("/scan/", "/api/scan/", "/static/logo.svg", "/static/fonts/")
+LOCAL_ADDRS = {"127.0.0.1", "::1"}
+
+
+@app.before_request
+def restrict_remote_clients():
+    if os.environ.get("ALLOW_LAN_FULL") == "1":  # trusted network only: lets a phone use the whole app
+        return None
+    if request.remote_addr not in LOCAL_ADDRS and not request.path.startswith(PHONE_OK_PREFIXES):
+        return ("Not found", 404)
+
+
+# ---------------------------------------------------------------------------------------------
+# National ID renewal: read the Emirates ID number (phone handoff, upload, or manual entry)
+# ---------------------------------------------------------------------------------------------
+textract = boto3.client("textract", region_name=REGION)
+SCANS = {}      # token -> {"sub", "ts", "tries", "status", "id"}   (in memory, 10 minute life)
+FLOW = {}       # user sub -> {"emirates_id": "784..."}            (in memory)
+SCAN_TTL = 600
+EID_RE = re.compile(r"784\D{0,2}(\d{4})\D{0,2}(\d{7})\D{0,2}(\d)")
+
+
+def luhn_ok(digits):
+    total = 0
+    for i, ch in enumerate(reversed(digits)):
+        d = int(ch)
+        if i % 2:
+            d *= 2
+            d -= 9 if d > 9 else 0
+        total += d
+    return total % 10 == 0
+
+
+def clean_eid(raw):
+    """Return the 15 digits of a valid Emirates ID number, else None."""
+    d = re.sub(r"\D", "", str(raw or ""))
+    if len(d) == 15 and d.startswith("784") and 1900 <= int(d[3:7]) <= 2100 and luhn_ok(d):
+        return d
+    return None
+
+
+def fmt_eid(d):
+    return f"{d[:3]}-{d[3:7]}-{d[7:14]}-{d[14]}"
+
+
+def mask_eid(d):
+    return f"784-****-*******-{d[14]}"
+
+
+def is_image(b):
+    return b[:3] == b"\xff\xd8\xff" or b[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+FIELD_LABELS = {  # field -> English label words printed on the card
+    "full_name": ["full name", "name"],
+    "date_of_birth": ["date of birth", "birth date", "dob"],
+    "nationality": ["nationality"],
+    "sex": ["sex", "gender"],
+    "issue_date": ["issuing date", "issue date", "date of issue"],
+    "expiry_date": ["expiry date", "date of expiry", "expiry", "expires"],
+}
+DATE_RES = [(re.compile(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})"), "dmy"), (re.compile(r"(\d{4})[/.\-](\d{1,2})[/.\-](\d{1,2})"), "ymd")]
+TEXT_FIELDS = ("full_name", "nationality", "sex")
+DATE_FIELDS = ("date_of_birth", "issue_date", "expiry_date")
+
+
+def to_iso(v):
+    for rx, order in DATE_RES:
+        m = rx.search(str(v or ""))
+        if m:
+            a, b, c = (int(x) for x in m.groups())
+            y, mo, d = (c, b, a) if order == "dmy" else (a, b, c)
+            if 1900 <= y <= 2200 and 1 <= mo <= 12 and 1 <= d <= 31:
+                return f"{y:04d}-{mo:02d}-{d:02d}"
+    return None
+
+
+def clean_text(v, limit=80):
+    v = re.sub(r"[\x00-\x1f\x7f]", " ", str(v or ""))
+    return re.sub(r"\s+", " ", v).strip(" :.-")[:limit]
+
+
+def read_id_card(data):
+    """OCR an ID photo. Returns {"id_number", "fields"} or None when no valid ID number is visible.
+    The image is never stored or logged."""
+    r = textract.analyze_document(Document={"Bytes": data}, FeatureTypes=["FORMS"])
+    blocks = {b["Id"]: b for b in r.get("Blocks", [])}
+    lines = [b["Text"] for b in r.get("Blocks", []) if b["BlockType"] == "LINE"]
+    text = "\n".join(lines)
+    number = None
+    for m in EID_RE.finditer(text):
+        number = clean_eid("784" + "".join(m.groups()))
+        if number:
+            break
+    if not number:
+        return None
+    pairs = {}  # label printed on the card -> value
+    for b in blocks.values():
+        if b["BlockType"] == "KEY_VALUE_SET" and "KEY" in b.get("EntityTypes", []):
+            key = _words(b, blocks)
+            val = ""
+            for rel in b.get("Relationships", []):
+                if rel["Type"] == "VALUE":
+                    val = _words(blocks[rel["Ids"][0]], blocks)
+            if key:
+                pairs[key.lower().strip(" :")] = val
+
+    all_labels = [w for ws in FIELD_LABELS.values() for w in ws] + ["id number", "card number"]
+
+    def is_label(t):
+        t = t.lower().strip(" :.-")
+        return any(t == w or t.startswith(w + " ") and len(t) < len(w) + 4 for w in all_labels)
+
+    def candidates(labels):
+        for lab in labels:  # 1) "Label: value" on one line
+            for line in lines:
+                m = re.search(rf"\b{re.escape(lab)}\b\s*[:\-]\s*(\S.*)$", line, re.I)
+                if m:
+                    yield m.group(1)
+        for lab in labels:  # 2) the label alone on a line, value on the next line
+            for n, line in enumerate(lines):
+                if line.lower().strip(" :.-") == lab and n + 1 < len(lines):
+                    yield lines[n + 1]
+        for lab in labels:  # 3) a pair Textract recognised (it can pair the wrong neighbours, so it goes last)
+            for k, v in pairs.items():
+                if re.search(rf"\b{re.escape(lab)}\b", k) and v:
+                    yield v
+
+    def find(name, labels):
+        for raw in candidates(labels):
+            if name in DATE_FIELDS:
+                if to_iso(raw):
+                    return raw
+            else:
+                v = clean_text(raw)
+                if v and not is_label(v) and not to_iso(v) and not EID_RE.search(v):
+                    return raw
+        return ""
+
+    fields = {}
+    for name, labels in FIELD_LABELS.items():
+        raw = find(name, labels)
+        v = to_iso(raw) if name in DATE_FIELDS else clean_text(raw)
+        if v:
+            fields[name] = v
+    return {"id_number": fmt_eid(number), "fields": fields}
+
+
+def _words(block, blocks):
+    out = []
+    for rel in block.get("Relationships", []):
+        if rel["Type"] == "CHILD":
+            out += [blocks[c]["Text"] for c in rel["Ids"] if blocks[c]["BlockType"] == "WORD"]
+    return " ".join(out)
+
+
+def clean_fields(raw):
+    """Validate user-confirmed fields before they are saved."""
+    out = {}
+    raw = raw if isinstance(raw, dict) else {}
+    for k in TEXT_FIELDS:
+        v = clean_text(raw.get(k))
+        if v:
+            out[k] = v
+    for k in DATE_FIELDS:
+        v = to_iso(raw.get(k))
+        if v:
+            out[k] = v
+    return out
+
+
+def purge_scans():
+    now = time.time()
+    for t in [t for t, v in SCANS.items() if now - v["ts"] > SCAN_TTL]:
+        SCANS.pop(t, None)
+
+
+def lan_ip():
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sk:
+            sk.connect(("10.255.255.255", 1))
+            return sk.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+
+
+def base_url():
+    env = os.environ.get("PUBLIC_BASE_URL")
+    if env:
+        return env.rstrip("/")
+    host = request.host.split(":")[0]
+    port = request.host.split(":")[1] if ":" in request.host else "80"
+    if host in ("localhost", "127.0.0.1"):
+        host = lan_ip()
+    return f"http://{host}:{port}"
+
+
+@app.get("/service/id-renewal")
+def id_renewal_page():
+    if not current_user():
+        return redirect("/login")
+    return send_from_directory("static", "id_renewal.html")
+
+
+@app.get("/scan/<token>")
+def scan_page(token):
+    return send_from_directory("static", "scan.html")
+
+
+MOBILE_UA = re.compile(r"Android|iPhone|iPad|iPod|Mobi", re.I)
+
+
+@app.post("/api/id/scan/new")
+def scan_new():
+    u = current_user()
+    if not u:
+        return jsonify(error="not signed in"), 401
+    # The phone handoff is for desktop browsers. A phone scans directly on its own page.
+    if MOBILE_UA.search(request.headers.get("User-Agent", "")) or request.headers.get("Sec-CH-UA-Mobile") == "?1":
+        return jsonify(error="desktop_only"), 400
+    purge_scans()
+    if limited(("scan-new", u["sub"]), 12):
+        return jsonify(error="too_many_requests"), 429
+    token = secrets.token_urlsafe(24)
+    SCANS[token] = {"sub": u["sub"], "ts": time.time(), "tries": 0, "status": "waiting", "card": None}
+    url = f"{base_url()}/scan/{token}"
+    qr = segno.make(url, error="m").svg_data_uri(scale=6, dark="#003735", border=2)
+    reachable = os.environ.get("HOST", "127.0.0.1") != "127.0.0.1" or bool(os.environ.get("PUBLIC_BASE_URL"))
+    return jsonify(token=token, url=url, qr=qr, expires_in=SCAN_TTL, reachable=reachable)
+
+
+@app.get("/api/id/scan/<token>/status")
+def scan_status(token):
+    u = current_user()
+    v = SCANS.get(token)
+    if not u or not v or v["sub"] != u["sub"] or time.time() - v["ts"] > SCAN_TTL:
+        return jsonify(status="expired"), 404
+    if v["status"] == "done":
+        return jsonify(status="done", **v["card"])
+    return jsonify(status=v["status"], expires_in=int(SCAN_TTL - (time.time() - v["ts"])))
+
+
+@app.post("/api/scan/<token>")  # called by the phone: no login, the one-time token is the credential
+def scan_upload(token):
+    purge_scans()
+    v = SCANS.get(token)
+    if not v or v["status"] != "waiting":
+        return jsonify(error="expired"), 404
+    if limited(("scan-up", request.remote_addr), 30):
+        return jsonify(error="too_many_requests"), 429
+    v["tries"] += 1
+    if v["tries"] > 5:
+        SCANS.pop(token, None)
+        return jsonify(error="too_many_attempts"), 429
+    f = request.files.get("image")
+    data = f.read() if f else b""
+    if not data or not is_image(data):
+        return jsonify(error="bad_image"), 400
+    try:
+        card = read_id_card(data)
+    except Exception as e:
+        app.logger.error("scan read failed: %s", type(e).__name__)
+        return jsonify(error="unavailable"), 502
+    if not card:
+        return jsonify(error="not_found"), 422
+    v["status"], v["card"] = "done", card
+    return jsonify(ok=True)
+
+
+@app.post("/api/id/read")  # same device: upload or camera photo while signed in
+def id_read():
+    u = current_user()
+    if not u:
+        return jsonify(error="not signed in"), 401
+    if limited(("id-read", u["sub"]), 20):
+        return jsonify(error="too_many_requests"), 429
+    f = request.files.get("image")
+    data = f.read() if f else b""
+    if not data or not is_image(data):
+        return jsonify(error="bad_image"), 400
+    try:
+        card = read_id_card(data)
+    except Exception as e:
+        app.logger.error("id read failed: %s", type(e).__name__)
+        return jsonify(error="unavailable"), 502
+    return (jsonify(**card) if card else (jsonify(error="not_found"), 422))
+
+
+citizens = boto3.resource("dynamodb", region_name=REGION).Table(
+    boto3.client("ssm", region_name=REGION).get_parameter(Name="/app/workshop/govease/citizens-table")["Parameter"]["Value"])
+ID_ATTRS = ("emirates_id", "id_full_name", "date_of_birth", "nationality", "sex", "issue_date", "expiry_date", "id_saved_at")
+
+
+def citizen_key(u):
+    return {"citizen_id": "USR-" + u["sub"]}  # same id the agent receives as actor_id
+
+
+@app.post("/api/id/confirm")
+def id_confirm():
+    u = current_user()
+    if not u:
+        return jsonify(error="not signed in"), 401
+    b = body()
+    d = clean_eid(b.get("id_number"))
+    if not d:
+        return jsonify(error="invalid_id"), 400
+    f = clean_fields(b.get("fields"))
+    item = {"emirates_id": d, "id_saved_at": int(time.time()), "name": f"{u['first_name']} {u['last_name']}".strip(),
+            "contact": u["email"]}
+    if "full_name" in f:
+        item["id_full_name"] = f.pop("full_name")
+    item.update(f)
+    names = {f"#a{i}": k for i, k in enumerate(item)}
+    vals = {f":v{i}": v for i, v in enumerate(item.values())}
+    citizens.update_item(Key=citizen_key(u), ExpressionAttributeNames=names, ExpressionAttributeValues=vals,
+                         UpdateExpression="SET " + ", ".join(f"#a{i} = :v{i}" for i in range(len(item))))
+    if b.get("token"):
+        SCANS.pop(str(b["token"]), None)
+    return jsonify(ok=True, masked=mask_eid(d))
+
+
+@app.get("/api/profile")
+def profile():
+    u = current_user()
+    if not u:
+        return jsonify(error="not signed in"), 401
+    item = citizens.get_item(Key=citizen_key(u)).get("Item", {})
+    id_info = None
+    if item.get("emirates_id"):
+        id_info = {k: item[k] for k in ("id_full_name", "date_of_birth", "nationality", "sex", "issue_date", "expiry_date") if k in item}
+        id_info["id_number"] = mask_eid(item["emirates_id"])
+        id_info["saved_at"] = int(item.get("id_saved_at", 0))
+    return jsonify(first_name=u["first_name"], last_name=u["last_name"], email=u["email"],
+                   email_verified=bool(u.get("email_verified")), id=id_info)
+
+
+@app.delete("/api/profile/id")
+def profile_delete_id():
+    u = current_user()
+    if not u:
+        return jsonify(error="not signed in"), 401
+    names = {f"#a{i}": k for i, k in enumerate(ID_ATTRS)}
+    citizens.update_item(Key=citizen_key(u), ExpressionAttributeNames=names,
+                         UpdateExpression="REMOVE " + ", ".join(names))
+    FLOW.pop(u["sub"], None)
+    return jsonify(ok=True)
+
+
+@app.get("/profile")
+def profile_page():
+    if not current_user():
+        return redirect("/login")
+    return send_from_directory("static", "profile.html")
+
+
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 8000)))
+    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 8000)))

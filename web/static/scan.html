@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Scan your ID</title>
+<style>
+  @font-face { font-family:"Dubai"; font-weight:400; src:url(/static/fonts/DubaiRegular.woff2) format("woff2"); font-display:swap; }
+  @font-face { font-family:"Dubai"; font-weight:700; src:url(/static/fonts/DubaiBold.woff2) format("woff2"); font-display:swap; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:16px; background:#E3FFFD; font:400 17px/1.55 "Dubai", system-ui, sans-serif; color:#1b1f23; }
+  main { width:min(440px,100%); background:#fff; border-radius:18px; padding:24px; box-shadow:0 4px 20px #0003; text-align:center; border-top:6px solid #006A67; }
+  img.logo { width:56px; height:56px; } h1 { font-size:22px; margin:8px 0 4px; color:#003735; } p { margin:6px 0; color:#334155; }
+  ol { text-align:start; padding-inline-start:22px; margin:14px 0; } li { margin:6px 0; }
+  button.main { width:100%; margin-top:10px; padding:16px; font:700 18px "Dubai", system-ui; border:0; border-radius:12px; background:#006A67; color:#fff; cursor:pointer; }
+  button.main:disabled { opacity:.6; } button.link { background:none; border:0; color:#006A67; font:inherit; padding:10px; cursor:pointer; text-decoration:underline; }
+  #msg { min-height:1.6em; margin-top:10px; font-weight:700; } .err { color:#b91c1c; } .ok { color:#166534; }
+  .big { font-size:56px; line-height:1; } select { float:inline-end; font:inherit; padding:2px 6px; border-radius:6px; border:1px solid #94a3b8; }
+  .privacy { font-size:13px; color:#64748b; margin-top:14px; } [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option></select>
+  <img class="logo" src="/static/logo.svg" alt="">
+  <section id="s1">
+    <h1 id="h"></h1><p id="sub"></p>
+    <ol id="tips"></ol>
+    <input id="file" type="file" accept="image/jpeg,image/png" capture="environment" hidden>
+    <button class="main" id="take"></button>
+    <p class="privacy" id="priv"></p>
+  </section>
+  <section id="s2" hidden>
+    <div class="big" aria-hidden="true">✅</div><h1 id="doneH"></h1><p id="doneP"></p>
+  </section>
+  <div id="msg" role="status"></div>
+</main>
+<script>
+const T = {
+  en:{h:"Scan your Emirates ID", sub:"Take a photo of the front of your ID so we can read the number for your renewal.",
+      tips:["Place the card on a flat, dark surface","Fill the frame and avoid glare","Make sure the 15-digit number is sharp"],
+      take:"Open camera", again:"Try again", busy:"Reading your ID…", priv:"The photo is used only to read the number. It is not saved.",
+      doneH:"Sent to your computer", doneP:"You can close this page and carry on at your computer.",
+      e:{not_found:"We could not read the ID number. Retake the photo closer, in better light.", bad_image:"That file is not a photo we can use.", expired:"This link has expired. Start again on your computer.",
+         too_many_attempts:"Too many tries. Start again on your computer.", too_many_requests:"Too many tries. Wait a moment.", unavailable:"The service is busy. Try again."}},
+  ar:{h:"امسح هويتك الإماراتية", sub:"التقط صورة للوجه الأمامي لهويتك لنقرأ الرقم اللازم للتجديد.",
+      tips:["ضع البطاقة على سطح مستوٍ داكن","املأ الإطار وتجنّب الانعكاس","تأكد من وضوح الرقم المكوّن من 15 خانة"],
+      take:"فتح الكاميرا", again:"حاول مرة أخرى", busy:"جارٍ قراءة الهوية…", priv:"تُستخدم الصورة لقراءة الرقم فقط ولا يتم حفظها.",
+      doneH:"تم الإرسال إلى حاسوبك", doneP:"يمكنك إغلاق هذه الصفحة ومتابعة العمل على حاسوبك.",
+      e:{not_found:"تعذرت قراءة رقم الهوية. أعد التصوير عن قرب وبإضاءة أفضل.", bad_image:"هذا الملف ليس صورة صالحة.", expired:"انتهت صلاحية الرابط. ابدأ من جديد على حاسوبك.",
+         too_many_attempts:"محاولات كثيرة. ابدأ من جديد على حاسوبك.", too_many_requests:"محاولات كثيرة. انتظر قليلاً.", unavailable:"الخدمة مشغولة. حاول مرة أخرى."}}
+};
+const $ = id => document.getElementById(id);
+let L = localStorage.getItem("ge_lang") || ((navigator.language || "en").startsWith("ar") ? "ar" : "en");
+const token = location.pathname.split("/").filter(Boolean).pop();
+
+function paint(){ const t = T[L]; document.documentElement.lang = L; document.documentElement.dir = L === "ar" ? "rtl" : "ltr"; $("lang").value = L;
+  $("h").textContent = t.h; $("sub").textContent = t.sub; $("take").textContent = t.take; $("priv").textContent = t.priv; $("doneH").textContent = t.doneH; $("doneP").textContent = t.doneP;
+  $("tips").replaceChildren(...t.tips.map(x => { const li = document.createElement("li"); li.textContent = x; return li; })); }
+$("lang").onchange = e => { L = e.target.value; localStorage.setItem("ge_lang", L); paint(); };
+paint();
+
+// Shrink to <=1800px JPEG in the browser: faster upload, and it drops EXIF data such as location.
+async function shrink(file){
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(res => c.toBlob(res, "image/jpeg", 0.88));
+}
+$("take").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const f = $("file").files[0]; if (!f) return;
+  const m = $("msg"); m.className = ""; m.textContent = T[L].busy; $("take").disabled = true;
+  try {
+    const blob = await shrink(f), fd = new FormData(); fd.append("image", blob, "id.jpg");
+    const r = await fetch("/api/scan/" + encodeURIComponent(token), { method:"POST", body:fd });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { $("s1").hidden = true; $("s2").hidden = false; m.textContent = ""; return; }
+    m.className = "err"; m.textContent = T[L].e[j.error] || T[L].e.unavailable;
+    if (["expired","too_many_attempts"].includes(j.error)) return;
+    $("take").textContent = T[L].again;
+  } catch (e) { m.className = "err"; m.textContent = T[L].e.unavailable; }
+  $("take").disabled = false; $("file").value = "";
+};
+</script>
+</body>
+</html>

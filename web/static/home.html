@@ -27,8 +27,8 @@
   .brand { display:flex; align-items:center; gap:12px; text-decoration:none; flex:none; }
   .brand img { width:52px; height:52px; }
   .brand span { display:block; line-height:1.1; } .brand b { font-weight:700; font-size:17px; } .brand small { display:block; font-weight:300; font-size:12px; letter-spacing:.04em; opacity:.9; }
-  .links { display:flex; gap:26px; flex:1; justify-content:center; margin:0; padding:0; list-style:none; }
-  .links a { text-decoration:none; font-weight:500; font-size:15px; padding:6px 0; border-bottom:2px solid transparent; }
+  .links { display:flex; gap:22px; flex:1; justify-content:center; margin:0; padding:0; list-style:none; }
+  .links a { white-space:nowrap; text-decoration:none; font-weight:500; font-size:15px; padding:6px 0; border-bottom:2px solid transparent; }
   .links a:hover, .links a[aria-current] { border-bottom-color:#fff; }
   .tools { display:flex; align-items:center; gap:14px; flex:none; }
   .mini-search { display:flex; align-items:center; gap:6px; background:#fff2; border-radius:99px; padding:5px 12px; }
@@ -70,7 +70,8 @@
   footer a { color:var(--teal); }
 
   /* ---------- small screens ---------- */
-  @media (max-width:980px) {
+  @media (max-width:1280px) { .mini-search { display:none; } }
+  @media (max-width:1200px) {
     .links { position:absolute; top:84px; inset-inline:12px; z-index:9; flex-direction:column; gap:0; background:#003735f2; border-radius:12px; padding:8px; display:none; }
     .links.open { display:flex; } .links a { display:block; padding:12px 14px; border:0; }
     #burger { display:inline-flex; font-size:24px; }
@@ -140,7 +141,6 @@
 <script>
 const T = {
   en: { brand:"Dubai Support Portal", sub:"GOVERNMENT SERVICES", welcome:"Welcome to", lang:"العربية", login:"Log in / Register", toApp:"My account",
-        nav:["Home","Living","Visiting","Investing","Services","Participate","About Dubai","More"],
         search:"Search…", ph:"Search services, e.g. “address change”", go:"Search", explore:"Explore services", pause:"Pause video", play:"Play video",
         none:"No matching service yet. Try “ID”, “address”, “license” or “vehicle”.",
         h2:"One place for your government services",
@@ -148,10 +148,9 @@ const T = {
         hAbout:"About the portal", about:"Placeholder text: the Dubai Support Portal brings services from several departments together in one place. This section will describe the portal's purpose, the departments involved and how to get help.",
         hServ:"Popular services", hWhy:"Why use the portal",
         why:["Placeholder: clear lists of the documents each service needs","Placeholder: fees and processing times shown before you apply","Placeholder: available in English and Arabic","Placeholder: track your applications in one place"],
-        ctaTitle:"Access your account", ctaText:"Sign in with your email to start an application, check a status or manage your documents.", ctaNote:"We email you a one-time code. No password needed.",
+        ctaTitle:"Access your account", ctaText:"Sign in or create an account to start an application, check a status or manage your documents.", ctaNote:"Create an account in a minute. We email you a code to activate it.",
         foot:"Placeholder footer: contact details, privacy policy and terms of use." },
   ar: { brand:"بوابة دبي للدعم", sub:"الخدمات الحكومية", welcome:"مرحباً بكم في", lang:"English", login:"تسجيل الدخول / إنشاء حساب", toApp:"حسابي",
-        nav:["الرئيسية","المعيشة","الزيارة","الاستثمار","الخدمات","المشاركة","عن دبي","المزيد"],
         search:"بحث…", ph:"ابحث عن خدمة، مثل «تغيير العنوان»", go:"بحث", explore:"استكشف الخدمات", pause:"إيقاف الفيديو", play:"تشغيل الفيديو",
         none:"لا توجد خدمة مطابقة بعد. جرّب «الهوية» أو «العنوان» أو «الرخصة» أو «المركبة».",
         h2:"مكان واحد لجميع خدماتك الحكومية",
@@ -159,7 +158,7 @@ const T = {
         hAbout:"عن البوابة", about:"نص تجريبي: تجمع بوابة دبي للدعم خدمات عدة جهات في مكان واحد. سيصف هذا القسم هدف البوابة والجهات المشاركة وكيفية الحصول على المساعدة.",
         hServ:"الخدمات الأكثر طلباً", hWhy:"لماذا تستخدم البوابة",
         why:["نص تجريبي: قوائم واضحة بالمستندات المطلوبة لكل خدمة","نص تجريبي: عرض الرسوم ومدة المعالجة قبل التقديم","نص تجريبي: متاحة بالعربية والإنجليزية","نص تجريبي: تابع طلباتك في مكان واحد"],
-        ctaTitle:"ادخل إلى حسابك", ctaText:"سجّل الدخول ببريدك الإلكتروني لبدء طلب أو متابعة حالته أو إدارة مستنداتك.", ctaNote:"سنرسل إليك رمزاً لمرة واحدة عبر البريد. لا حاجة لكلمة مرور.",
+        ctaTitle:"ادخل إلى حسابك", ctaText:"سجّل الدخول أو أنشئ حساباً لبدء طلب أو متابعة حالته أو إدارة مستنداتك.", ctaNote:"أنشئ حساباً في دقيقة. سنرسل إليك رمزاً لتفعيله.",
         foot:"نص تجريبي للتذييل: بيانات التواصل وسياسة الخصوصية وشروط الاستخدام." }
 };
 const $ = id => document.getElementById(id);
@@ -175,8 +174,9 @@ function setLang(){
   const m = $("mark"); m.replaceChildren();
   if (L === "ar") m.textContent = "دبي للدعم";
   else { m.append("dubai"); const d = document.createElement("span"); d.className = "dot"; d.textContent = "."; const s = document.createElement("span"); s.className = "light"; s.textContent = "support"; m.append(d, s); }
-  const hrefs = ["/", "#info", "#info", "#info", target(), "#info", "#about", "#info"];
-  $("links").replaceChildren(...t.nav.map((n, i) => { const li = document.createElement("li"), a = document.createElement("a"); a.textContent = n; a.href = hrefs[i]; if (i === 0) a.setAttribute("aria-current", "page"); li.append(a); return li; }));
+  const base = signedIn ? "/app#" : "/login#";
+  $("links").replaceChildren(...USE_CASES.map(u => { const li = document.createElement("li"), a = document.createElement("a");
+    a.textContent = u.short[L]; a.href = base + encodeURIComponent(u.id); li.append(a); return li; }));
   $("miniQ").placeholder = t.search; $("bigQ").placeholder = t.ph; $("bigQ").setAttribute("aria-label", t.ph); $("bigGo").textContent = t.go; $("exploreTxt").textContent = t.explore;
   $("langLbl").textContent = t.lang; $("loginBtn").textContent = signedIn ? t.toApp : t.login; $("loginBtn").href = target(); $("explore").href = target();
   for (const k of ["h2","lead","hAbout","about","hServ","hWhy","ctaTitle","ctaText","ctaNote","foot"]) $(k).textContent = t[k];

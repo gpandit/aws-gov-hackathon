@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My profile</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family:"Dubai"; font-weight:400; src:url(/static/fonts/DubaiRegular.woff2) format("woff2"); font-display:swap; }
+  @font-face { font-family:"Dubai"; font-weight:500; src:url(/static/fonts/DubaiMedium.woff2) format("woff2"); font-display:swap; }
+  @font-face { font-family:"Dubai"; font-weight:700; src:url(/static/fonts/DubaiBold.woff2) format("woff2"); font-display:swap; }
+  :root { --pri:#006A67; --dark:#003735; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; font:400 16px/1.6 "Dubai",system-ui,sans-serif; background:#f4f7f7; color:#1b1f23; }
+  header { height:56px; background:var(--pri); color:#fff; padding:0 16px; display:flex; align-items:center; gap:12px; }
+  .home { display:flex; align-items:center; gap:10px; color:#fff; text-decoration:none; flex:1; font-weight:700; } .home img { width:34px; height:34px; }
+  header select { font:inherit; padding:4px 8px; border-radius:6px; border:0; }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 48px; }
+  a.crumb { color:var(--pri); text-decoration:none; font-weight:500; } h1 { margin:8px 0 16px; color:var(--dark); font-size:28px; }
+  .card { background:#fff; border-radius:14px; padding:22px; box-shadow:0 1px 4px #0002; margin-bottom:16px; } .card h2 { margin:0 0 10px; font-size:20px; color:var(--dark); }
+  dl { display:grid; grid-template-columns:minmax(120px,200px) 1fr; gap:8px 16px; margin:0; } dt { color:#64748b; } dd { margin:0; font-weight:500; word-break:break-word; }
+  .num { direction:ltr; unicode-bidi:plaintext; font-family:ui-monospace,Menlo,monospace; }
+  .badge { display:inline-block; padding:1px 10px; border-radius:99px; font-size:13px; background:#dcfce7; color:#166534; } .badge.no { background:#fef3c7; color:#92400e; }
+  .btn { display:inline-block; padding:10px 20px; border-radius:10px; background:var(--pri); color:#fff; text-decoration:none; font:inherit; font-weight:700; border:0; cursor:pointer; }
+  button.danger { background:#fff; color:#b91c1c; border:2px solid #b91c1c; } button.danger:hover { background:#fef2f2; }
+  .note { color:#64748b; font-size:14px; } .msg { margin-top:8px; font-weight:500; min-height:1.4em; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="/"><img src="/static/logo.svg" alt=""><span id="brand"></span></a>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option></select>
+</header>
+<main>
+  <a class="crumb" href="/app" id="back"></a>
+  <h1 id="title"></h1>
+  <section class="card"><h2 id="hAcc"></h2><dl id="acc"></dl></section>
+  <section class="card"><h2 id="hId"></h2>
+    <dl id="idl"></dl>
+    <p class="note" id="idNote"></p>
+    <p><a class="btn" id="addId" href="/service/id-renewal" hidden></a> <button class="danger btn" id="delId" type="button" hidden></button></p>
+    <div class="msg" id="msg" role="status"></div>
+  </section>
+</main>
+<script>
+const T = {
+  en:{brand:"Dubai Support Portal", back:"← My services", title:"My profile", hAcc:"Account", hId:"Emirates ID details",
+      first:"First name", last:"Last name", email:"Email", status:"Status", active:"Active", verified:"Email verified", unver:"Email not verified",
+      f:{id_number:"ID number", id_full_name:"Name on ID", date_of_birth:"Date of birth", nationality:"Nationality", sex:"Sex", issue_date:"Issue date", expiry_date:"Expiry date", saved:"Saved on"},
+      none:"No ID details saved yet.", add:"Read my ID", del:"Remove my ID details", confirmDel:"Remove the ID details saved in your account?", deleted:"Your ID details were removed.",
+      note:"The ID number is shown partly hidden. Only you can see these details when signed in."},
+  ar:{brand:"بوابة دبي للدعم", back:"→ خدماتي", title:"ملفي الشخصي", hAcc:"الحساب", hId:"بيانات الهوية الإماراتية",
+      first:"الاسم الأول", last:"اسم العائلة", email:"البريد الإلكتروني", status:"الحالة", active:"فعّال", verified:"البريد موثّق", unver:"البريد غير موثّق",
+      f:{id_number:"رقم الهوية", id_full_name:"الاسم على الهوية", date_of_birth:"تاريخ الميلاد", nationality:"الجنسية", sex:"الجنس", issue_date:"تاريخ الإصدار", expiry_date:"تاريخ الانتهاء", saved:"تاريخ الحفظ"},
+      none:"لا توجد بيانات هوية محفوظة بعد.", add:"قراءة هويتي", del:"إزالة بيانات هويتي", confirmDel:"هل تريد إزالة بيانات الهوية المحفوظة في حسابك؟", deleted:"تمت إزالة بيانات هويتك.",
+      note:"يظهر رقم الهوية مخفياً جزئياً. لا يرى هذه البيانات سواك عند تسجيل الدخول."}
+};
+const $ = id => document.getElementById(id);
+let L = localStorage.getItem("ge_lang") || "en", P = null;
+function row(dl, k, v, cls){ const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; if (cls) dd.className = cls; dl.append(dt, dd); return dd; }
+function paint(){
+  const t = T[L]; document.documentElement.lang = L; document.documentElement.dir = L === "ar" ? "rtl" : "ltr"; $("lang").value = L; document.title = t.title;
+  $("brand").textContent = t.brand; $("back").textContent = t.back; $("title").textContent = t.title; $("hAcc").textContent = t.hAcc; $("hId").textContent = t.hId;
+  $("addId").textContent = t.add; $("delId").textContent = t.del; $("idNote").textContent = P && P.id ? t.note : t.none;
+  if (!P) return;
+  const acc = $("acc"); acc.replaceChildren();
+  row(acc, t.first, P.first_name); row(acc, t.last, P.last_name); row(acc, t.email, P.email, "num");
+  const s = row(acc, t.status, ""); const b = document.createElement("span"); b.className = "badge" + (P.email_verified ? "" : " no"); b.textContent = (P.email_verified ? t.verified : t.unver); s.append(t.active + " · ", b);
+  const dl = $("idl"); dl.replaceChildren();
+  if (P.id) { const i = P.id;
+    row(dl, t.f.id_number, i.id_number, "num");
+    for (const k of ["id_full_name","date_of_birth","nationality","sex","issue_date","expiry_date"]) if (i[k]) row(dl, t.f[k], i[k], k.endsWith("date") || k === "date_of_birth" ? "num" : "");
+    if (i.saved_at) row(dl, t.f.saved, new Date(i.saved_at * 1000).toLocaleDateString(L === "ar" ? "ar-AE" : "en-GB"));
+  }
+  $("addId").hidden = !!P.id; $("delId").hidden = !P.id; $("addId").textContent = t.add;
+}
+$("lang").onchange = e => { L = e.target.value; localStorage.setItem("ge_lang", L); paint(); };
+$("delId").onclick = async () => {
+  if (!confirm(T[L].confirmDel)) return;
+  const r = await fetch("/api/profile/id", { method:"DELETE" }); if (r.ok) { P.id = null; $("msg").textContent = T[L].deleted; paint(); }
+};
+(async () => { const r = await fetch("/api/profile"); if (!r.ok) return location.href = "/login"; P = await r.json(); paint(); })();
+paint();
+</script>
+</body>
+</html>
