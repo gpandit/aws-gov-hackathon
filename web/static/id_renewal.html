@@ -78,6 +78,7 @@
   <a class="crumb" data-t="back" href="/app#id-renewal"></a>
   <h1 data-t="title"></h1><p class="sub" data-t="sub"></p>
   <ol class="steps" id="steps"></ol>
+  <div class="warn" id="loadErr" role="alert" hidden><span data-t="loadErr"></span> <button class="link" id="retry" type="button" data-t="retry"></button></div>
 
   <!-- 1a. the ID is already in the account -->
   <section id="onFile" hidden>
@@ -214,7 +215,7 @@
 <script>
 const T = {
   en: { brand:"Dubai Support Portal", back:"← National ID renewal", title:"Renew your National ID", sub:"Check your details, answer a few questions and submit your renewal.",
-    steps:["1. Your ID","2. Your details","3. Review","4. Submitted"],
+    steps:["1. Your ID","2. Your details","3. Review","4. Submitted"], loadErr:"We could not load your saved details. You can read your ID again below.", retry:"Try again",
     onTitle:"Your Emirates ID on file", onText:"We already have your ID from earlier. Check that it is the card you want to renew.", onUse:"Yes, continue with this ID", onOther:"Use a different ID",
     k:{id_number:"ID number", id_full_name:"Name on ID", date_of_birth:"Date of birth", nationality:"Nationality", sex:"Sex", issue_date:"Issue date", expiry_date:"Expiry date"},
     expired6:"This ID expired more than 6 months ago. Renewal may not be possible online. Contact an ICP service centre if the application is refused.", expSoon:"Expires on", expPast:"Expired on",
@@ -245,7 +246,7 @@ const T = {
     e:{not_found:"We could not find an ID number in that photo. Try again, closer and in better light.", bad_image:"That file is not a usable photo (JPEG or PNG, up to 4 MB).", unavailable:"The service is busy. Try again.",
        invalid_id:"That number is not a valid Emirates ID number. Check each digit.", too_many_requests:"Too many tries. Wait a moment.", fix:"Fix the highlighted fields and try again.", no_id:"Save your Emirates ID first."} },
   ar: { brand:"بوابة دبي للدعم", back:"→ تجديد الهوية الوطنية", title:"جدّد هويتك الوطنية", sub:"راجع بياناتك وأجب عن بعض الأسئلة ثم قدّم طلب التجديد.",
-    steps:["1. هويتك","2. بياناتك","3. المراجعة","4. تم التقديم"],
+    steps:["1. هويتك","2. بياناتك","3. المراجعة","4. تم التقديم"], loadErr:"تعذر تحميل بياناتك المحفوظة. يمكنك قراءة هويتك مرة أخرى أدناه.", retry:"حاول مرة أخرى",
     onTitle:"هويتك الإماراتية المحفوظة لدينا", onText:"لدينا هويتك من قبل. تأكد أنها البطاقة التي تريد تجديدها.", onUse:"نعم، تابع بهذه الهوية", onOther:"استخدم هوية أخرى",
     k:{id_number:"رقم الهوية", id_full_name:"الاسم على الهوية", date_of_birth:"تاريخ الميلاد", nationality:"الجنسية", sex:"الجنس", issue_date:"تاريخ الإصدار", expiry_date:"تاريخ الانتهاء"},
     expired6:"انتهت صلاحية هذه الهوية منذ أكثر من 6 أشهر. قد لا يكون التجديد عبر الإنترنت ممكناً. تواصل مع مركز خدمة هيئة الهوية إذا رُفض الطلب.", expSoon:"تنتهي في", expPast:"انتهت في",
@@ -406,7 +407,8 @@ $("cfGo").onclick = async () => {
   if (r.status === 401) return location.href = "/login";
   const j = await r.json().catch(() => ({}));
   if (!r.ok) return say("cfMsg", errText(j), "err");
-  await loadContext(); prefillForm(); show("stepForm");
+  if (!(await loadContext())) return say("cfMsg", T[L].e.unavailable, "err");
+  prefillForm(); show("stepForm");
 };
 
 /* ---------- 2: the application form ---------- */
@@ -533,16 +535,22 @@ function renderDone(j){
 
 /* ---------- start ---------- */
 async function loadContext(){
-  const r = await fetch("/api/id/renewal/context"); if (r.status === 401) { location.href = "/login"; return false; }
-  ctx = await r.json(); return true;
+  try {
+    const r = await fetch("/api/id/renewal/context");
+    if (r.status === 401) { location.href = "/login"; return false; }
+    if (!r.ok) return false;
+    ctx = await r.json(); return true;
+  } catch (e) { return false; }   // network error or a reply that is not JSON
 }
-(async function init(){
-  paint();
-  if (!(await loadContext())) return;
+async function init(){
+  $("loadErr").hidden = true; paint();
+  if (!(await loadContext())) { $("loadErr").hidden = false; return startReading(); }   // fall back to reading the ID: always has buttons
   if (ctx.application) { renderDone({ application_id:ctx.application.application_id, already:true }); return show("stepDone"); }
   if (ctx.has_id) { show("onFile"); if (location.hash === "#form") { prefillForm(); show("stepForm"); } }
   else startReading();
-})();
+}
+$("retry").onclick = init;
+init();
 window.addEventListener("pagehide", () => stopAll(false));
 </script>
 </body>

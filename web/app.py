@@ -760,5 +760,216 @@ def fines_pay():
                          f"Reference number: {rec['reference']}\nFine: {rec['fine_id']}\nEmirates ID: {masked}\n"
                          f"Amount paid: AED {total:,}\nPaid with: {PAY_METHODS[method]}\n\nThis is a demo payment. No money was taken.\n")
     return jsonify(ok=True, receipt=receipt, total=total, currency="AED", method=method, email=u["email"], email_status=status)
+
+# ---------------------------------------------------------------------------------------------
+# National ID renewal application
+# ---------------------------------------------------------------------------------------------
+from datetime import date  # noqa: E402
+import calendar  # noqa: E402
+
+_ssm = boto3.client("ssm", region_name=REGION)
+_param = lambda n: _ssm.get_parameter(Name=f"/app/workshop/govease/{n}")["Parameter"]["Value"]  # noqa: E731
+DOCS_BUCKET = _param("documents-bucket")
+apps_table = boto3.resource("dynamodb", region_name=REGION).Table(_param("applications-table"))
+services_table = boto3.resource("dynamodb", region_name=REGION).Table(_param("services-table"))
+s3 = boto3.client("s3", region_name=REGION)
+
+RENEWAL = {}  # user sub -> {"photo_key": "uploads/..."}: the photo this user uploaded (a key from the browser is never trusted)
+ID_EMIRATES = ["Abu Dhabi", "Dubai", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah"]
+RES_STATUS = {"resident", "citizen", "gcc", "special"}
+SPONSORS = {"employer", "family", "property", "none"}
+PASSPORT_RE = re.compile(r"^[A-Z0-9]{6,12}$")
+VISA_RE = re.compile(r"^[0-9/\-]{6,25}$")
+SPONSOR_REF_RE = re.compile(r"^[\w ./\-]{3,40}$", re.UNICODE)
+MOBILE_RE = re.compile(r"^(?:\+?971|0)?(5\d)(\d{7})$")
+MAX_PHOTO = 4 * 1024 * 1024
+
+
+def parse_date(v):
+    try:
+        return date.fromisoformat(str(v))
+    except ValueError:
+        return None
+
+
+def add_months(d, n):
+    m = d.month - 1 + n
+    y, m = d.year + m // 12, m % 12 + 1
+    return date(y, m, min(d.day, calendar.monthrange(y, m)[1]))
+
+
+def age_on(dob, today):
+    return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+
+
+def norm_mobile(v):
+    m = MOBILE_RE.match(re.sub(r"[\s\-()]", "", str(v or "")))
+    return f"+971{m.group(1)}{m.group(2)}" if m else None
+
+
+def app_id(u):
+    return f"APP-USR-{u['sub']}-SVC-ID-RENEW"
+
+
+@app.get("/api/id/renewal/context")
+def renewal_context():
+    u = current_user()
+    if not u:
+        return jsonify(error="not signed in"), 401
+    item = citizens.get_item(Key=citizen_key(u)).get("Item", {})
+    has_id = bool(item.get("emirates_id"))
+    out = {"has_id": has_id, "email": u["email"], "first_name": u["first_name"], "last_name": u["last_name"],
+           "mobile": item.get("mobile", ""), "photo": bool(RENEWAL.get(u["sub"], {}).get("photo_key")), "id": None, "application": None}
+    if has_id:
+        out["id"] = {k: item[k] for k in ("id_full_name", "date_of_birth", "nationality", "sex", "issue_date", "expiry_date") if k in item}
+        out["id"]["id_number"] = mask_eid(item["emirates_id"])
+    ex = apps_table.get_item(Key={"application_id": app_id(u)}).get("Item")
+    if ex:
+        out["application"] = {"application_id": ex["application_id"], "status": ex.get("status", ""), "submitted_date": ex.get("submitted_date", "")}
+    svc = services_table.get_item(Key={"service_id": "SVC-ID-RENEW"}).get("Item", {})
+    out["fee"], out["timeline_days"] = str(svc.get("fee", "")), str(svc.get("timeline_days", ""))
+    return jsonify(out)
+
+
+@app.post("/api/id/renewal/photo")
+def renewal_photo():
+    u = current_user()
+    if not u:
+        return jsonify(error="not signed in"), 401
+    if limited(("photo", u["sub"]), 15):
+        return jsonify(error="too_many_requests"), 429
+    f = request.files.get("image")
+    data = f.read() if f else b""
+    if not data or not is_image(data) or len(data) > MAX_PHOTO:
+        return jsonify(error="bad_image"), 400
+    ext = "png" if data[:4] == b"\x89PNG" else "jpg"
+    key = f"uploads/{u['sub']}/id-renewal/photo-{secrets.token_hex(8)}.{ext}"
+    try:
+        s3.put_object(Bucket=DOCS_BUCKET, Key=key, Body=data, ServerSideEncryption="AES256",
+                      ContentType="image/png" if ext == "png" else "image/jpeg")
+    except ClientError as e:
+        app.logger.error("photo upload failed: %s", e.response["Error"]["Code"])
+        return jsonify(error="unavailable"), 502
+    RENEWAL.setdefault(u["sub"], {})["photo_key"] = key
+    return jsonify(ok=True)
+
+
+@app.post("/api/id/renewal/submit")
+def renewal_submit():
+    u = current_user()
+    if not u:
+        return jsonify(error="not signed in"), 401
+    if limited(("renew-submit", u["sub"]), 10):
+        return jsonify(error="too_many_requests"), 429
+    f = body().get("form") or {}
+    item = citizens.get_item(Key=citizen_key(u)).get("Item", {})
+    if not item.get("emirates_id"):
+        return jsonify(error="no_id"), 400
+    today, bad, out = date.today(), {}, {}
+
+    name = clean_text(f.get("full_name"))
+    if not name or not NAME_RE.match(name):
+        bad["full_name"] = "required"
+    out["full_name"] = name
+
+    dob = parse_date(item.get("date_of_birth")) or parse_date(f.get("date_of_birth"))
+    if not dob or dob > today or dob.year < 1900:
+        bad["date_of_birth"] = "required"
+
+    pn = str(f.get("passport_number", "")).strip().upper().replace(" ", "")
+    if not PASSPORT_RE.match(pn):
+        bad["passport_number"] = "invalid"
+    pe = parse_date(f.get("passport_expiry"))
+    if not pe:
+        bad["passport_expiry"] = "required"
+    elif pe < add_months(today, 3):
+        bad["passport_expiry"] = "too_soon"          # the passport must be valid for at least 3 more months
+    out.update(passport_number=pn, passport_expiry=str(pe or ""))
+
+    rs = f.get("residency_status")
+    if rs not in RES_STATUS:
+        bad["residency_status"] = "required"
+    out["residency_status"] = rs or ""
+    sp = f.get("sponsor_type")
+    if rs == "resident":
+        vn = str(f.get("visa_number", "")).strip()
+        ve = parse_date(f.get("visa_expiry"))
+        if not VISA_RE.match(vn):
+            bad["visa_number"] = "invalid"
+        if not ve:
+            bad["visa_expiry"] = "required"
+        elif ve < today:
+            bad["visa_expiry"] = "expired"           # the residence visa must be active
+        if sp not in SPONSORS - {"none"}:
+            bad["sponsor_type"] = "required"
+        out.update(visa_number=vn, visa_expiry=str(ve or ""), sponsor_type=sp or "")
+        ref = str(f.get("sponsor_ref", "")).strip()
+        if sp == "family":                           # the sponsor's own Emirates ID number
+            d = clean_eid(ref)
+            if not d:
+                bad["sponsor_ref"] = "invalid"
+            else:
+                out["sponsor_ref"] = fmt_eid(d)
+        elif sp in ("employer", "property"):
+            if not SPONSOR_REF_RE.match(ref):
+                bad["sponsor_ref"] = "invalid"
+            out["sponsor_ref"] = clean_text(ref, 40)
+    else:
+        out["sponsor_type"] = "none"
+
+    mob = norm_mobile(f.get("mobile"))
+    if not mob:
+        bad["mobile"] = "bad_phone"
+    out["mobile"] = mob or ""
+    em = clean_email(f.get("email"))
+    if not em:
+        bad["email"] = "bad_email"
+    out["email"] = em or ""
+
+    dm = f.get("delivery_method")
+    if dm not in ("courier", "pickup"):
+        bad["delivery_method"] = "required"
+    out["delivery_method"] = dm or ""
+    if dm == "courier":
+        if f.get("delivery_emirate") not in ID_EMIRATES:
+            bad["delivery_emirate"] = "required"
+        addr = clean_text(f.get("delivery_address"), 120)
+        if len(addr) < 5:
+            bad["delivery_address"] = "required"
+        out.update(delivery_emirate=f.get("delivery_emirate") or "", delivery_address=addr)
+
+    photo_key = RENEWAL.get(u["sub"], {}).get("photo_key")
+    if not photo_key:
+        bad["photo"] = "required"
+    needs_bio = (not dob) or age_on(dob, today) >= 15   # fingerprints and signature at an ICP centre from age 15
+    if needs_bio and f.get("ack_biometrics") is not True:
+        bad["ack_biometrics"] = "required"
+    if f.get("ack_documents") is not True:
+        bad["ack_documents"] = "required"
+    if bad:
+        return jsonify(error="validation", fields=bad), 400
+
+    svc = services_table.get_item(Key={"service_id": "SVC-ID-RENEW"}).get("Item", {})
+    rec = {k: v for k, v in out.items() if v}
+    rec.update(application_id=app_id(u), citizen_id="USR-" + u["sub"], service_id="SVC-ID-RENEW", department="Civil Affairs",
+               status="SUBMITTED", submitted_date=today.isoformat(), photo_key=photo_key, needs_biometrics=bool(needs_bio))
+    try:
+        apps_table.put_item(Item=rec, ConditionExpression="attribute_not_exists(application_id)")
+    except ClientError as e:
+        if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            return jsonify(error="already_submitted", application_id=app_id(u)), 409
+        app.logger.error("submit failed: %s", e.response["Error"]["Code"])
+        return jsonify(error="unavailable"), 502
+    upd = {"mobile": out["mobile"]}
+    if not item.get("date_of_birth") and dob:
+        upd["date_of_birth"] = dob.isoformat()
+    citizens.update_item(Key=citizen_key(u), ExpressionAttributeNames={f"#a{i}": k for i, k in enumerate(upd)},
+                         ExpressionAttributeValues={f":v{i}": v for i, v in enumerate(upd.values())},
+                         UpdateExpression="SET " + ", ".join(f"#a{i} = :v{i}" for i in range(len(upd))))
+    RENEWAL.pop(u["sub"], None)
+    return jsonify(ok=True, application_id=app_id(u), status="SUBMITTED",
+                   fee=str(svc.get("fee", "")), timeline_days=str(svc.get("timeline_days", "")))
+
+
 if __name__ == "__main__":
     app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 8000)))
