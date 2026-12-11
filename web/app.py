@@ -70,7 +70,12 @@ def current_user():
 
 
 @app.get("/")
-def index():
+def home():
+    return send_from_directory("static", "home.html")
+
+
+@app.get("/app")
+def portal():
     if not current_user():
         return redirect("/login")
     return send_from_directory("static", "index.html")

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Dubai Support Portal logo">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#21BEBA"/>
+      <stop offset="1" stop-color="#006A67"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="31" fill="url(#g)"/>
+  <circle cx="32" cy="32" r="29" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/>
+  <!-- towers -->
+  <rect x="15" y="29" width="8" height="18" rx="1.5" fill="#fff"/>
+  <rect x="41" y="25" width="8" height="22" rx="1.5" fill="#fff"/>
+  <path d="M28 47V22.5L32 9l4 13.5V47z" fill="#fff"/>
+  <!-- window slits -->
+  <path d="M18.2 34h1.6M18.2 38h1.6M18.2 42h1.6M44.2 30h1.6M44.2 34h1.6M44.2 38h1.6M44.2 42h1.6" stroke="#006A67" stroke-width="1.2" stroke-linecap="round"/>
+  <!-- wave -->
+  <path d="M9 52c4.5-4 8.5-4 13 0s8.5 4 13 0 8.5-4 13 0 4.5 2.5 6 2" fill="none" stroke="#D0F5F4" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

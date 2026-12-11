@@ -75,7 +75,7 @@ $("f1").onsubmit = async e => { e.preventDefault(); $("err").textContent = ""; $
 $("f2").onsubmit = async e => { e.preventDefault(); $("err").textContent = ""; $("b2").disabled = true;
   const {ok, j} = await post("/api/auth/verify", {code:$("code").value});
   $("b2").disabled = false;
-  if (ok) return location.href = "/";
+  if (ok) return location.href = "/app";
   fail(j); if (["expired","too_many_attempts"].includes(j.error)) $("back").click(); };
 $("back").onclick = () => { $("f2").hidden = true; $("f1").hidden = false; };
 </script>

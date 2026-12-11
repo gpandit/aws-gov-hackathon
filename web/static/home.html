@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dubai Support Portal</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family:"Dubai"; font-weight:300; src:url(/static/fonts/DubaiLight.woff2) format("woff2"); font-display:swap; }
+  @font-face { font-family:"Dubai"; font-weight:400; src:url(/static/fonts/DubaiRegular.woff2) format("woff2"); font-display:swap; }
+  @font-face { font-family:"Dubai"; font-weight:500; src:url(/static/fonts/DubaiMedium.woff2) format("woff2"); font-display:swap; }
+  @font-face { font-family:"Dubai"; font-weight:700; src:url(/static/fonts/DubaiBold.woff2) format("woff2"); font-display:swap; }
+  :root { --teal:#006A67; --teal-d:#003735; --teal-l:#21BEBA; --ink:#1b1f23; --bg:#f4f7f7; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; font:400 16px/1.6 "Dubai", system-ui, "Segoe UI", Tahoma, sans-serif; color:var(--ink); background:var(--bg); }
+  a { color:inherit; } [hidden] { display:none !important; }
+  :focus-visible { outline:3px solid #fbbf24; outline-offset:3px; border-radius:6px; }
+
+  /* ---------- hero ---------- */
+  .hero { position:relative; min-height:100vh; min-height:100svh; color:#fff; display:flex; flex-direction:column; overflow:hidden; background:#0b2a2a; }
+  .hero video, .hero .shade { position:absolute; inset:0; width:100%; height:100%; }
+  .hero video { object-fit:cover; object-position:50% 24%; }
+  .hero .shade { background:linear-gradient(180deg, #000a 0%, #0004 28%, #0003 55%, #000b 100%); }
+
+  .top { position:relative; z-index:5; display:flex; align-items:center; gap:28px; padding:18px clamp(16px,4vw,48px); }
+  .brand { display:flex; align-items:center; gap:12px; text-decoration:none; flex:none; }
+  .brand img { width:52px; height:52px; }
+  .brand span { display:block; line-height:1.1; } .brand b { font-weight:700; font-size:17px; } .brand small { display:block; font-weight:300; font-size:12px; letter-spacing:.04em; opacity:.9; }
+  .links { display:flex; gap:26px; flex:1; justify-content:center; margin:0; padding:0; list-style:none; }
+  .links a { text-decoration:none; font-weight:500; font-size:15px; padding:6px 0; border-bottom:2px solid transparent; }
+  .links a:hover, .links a[aria-current] { border-bottom-color:#fff; }
+  .tools { display:flex; align-items:center; gap:14px; flex:none; }
+  .mini-search { display:flex; align-items:center; gap:6px; background:#fff2; border-radius:99px; padding:5px 12px; }
+  .mini-search input { width:110px; background:none; border:0; color:#fff; font:inherit; font-size:14px; } .mini-search input::placeholder { color:#fffc; } .mini-search input:focus { outline:none; }
+  .ibtn { background:none; border:0; color:#fff; font:inherit; font-size:15px; cursor:pointer; padding:6px 8px; border-radius:8px; display:inline-flex; align-items:center; gap:6px; }
+  .ibtn:hover { background:#fff2; }
+  .login { background:var(--teal-l); color:#00201F; font-weight:700; text-decoration:none; padding:9px 20px; border-radius:99px; white-space:nowrap; }
+  .login:hover { background:#4DDAD6; }
+  #burger { display:none; }
+
+  .center { position:relative; z-index:2; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 20px 90px; }
+  .welcome { font-weight:300; font-size:clamp(18px,2.2vw,24px); margin:0; letter-spacing:.02em; }
+  .mark { margin:4px 0 20px; font-size:clamp(36px,10vw,118px); white-space:nowrap; line-height:1.05; font-weight:700; letter-spacing:-.01em; }
+  .mark .dot { color:var(--teal-l); } .mark .light { font-weight:300; }
+  .bar { display:flex; width:min(720px,92vw); background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 8px 30px #0006; }
+  .bar input { flex:1; border:0; padding:16px 20px; font:inherit; font-size:18px; color:var(--ink); min-width:0; } .bar input:focus { outline:none; }
+  .bar button { border:0; background:var(--teal); color:#fff; font:inherit; font-weight:500; padding:0 26px; cursor:pointer; } .bar button:hover { background:var(--teal-d); }
+  .hint { min-height:1.6em; margin:8px 0 0; font-size:14px; color:#fff; text-shadow:0 1px 3px #000a; }
+  .explore { display:inline-flex; align-items:center; gap:8px; margin-top:14px; font-weight:500; text-decoration:none; font-size:17px; } .explore:hover { text-decoration:underline; }
+  [dir=rtl] .chev { transform:scaleX(-1); display:inline-block; }
+
+  #pp { position:absolute; z-index:3; bottom:26px; inset-inline-start:50%; transform:translateX(-50%); width:46px; height:46px; border-radius:50%; border:2px solid #fff; background:#0004; color:#fff; font-size:16px; cursor:pointer; }
+  [dir=rtl] #pp { transform:translateX(50%); }
+  #pp:hover { background:#0007; }
+
+  /* ---------- info section ---------- */
+  .info { max-width:1100px; margin:0 auto; padding:56px 24px; display:grid; grid-template-columns:1.4fr 1fr; gap:40px; align-items:start; }
+  .info h2 { font-size:30px; line-height:1.2; margin:0 0 10px; color:var(--teal-d); }
+  .info h3 { font-size:20px; margin:26px 0 8px; color:var(--teal); }
+  .lead { font-size:18px; color:#334155; margin:0; }
+  ul.why { padding-inline-start:20px; margin:0; } ul.why li { margin:6px 0; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+  .tile { background:#fff; border-radius:10px; padding:12px 14px; box-shadow:0 1px 3px #0002; border-inline-start:4px solid var(--teal-l); } .tile b { display:block; color:var(--teal-d); }
+  .cta { position:sticky; top:24px; background:#fff; border-radius:14px; padding:28px; box-shadow:0 2px 14px #0002; text-align:center; border-top:5px solid var(--teal); }
+  .cta h3 { margin:0 0 6px; color:var(--teal-d); font-size:22px; } .cta p { color:#475569; }
+  .btn { display:inline-block; margin-top:6px; padding:12px 28px; border-radius:10px; background:var(--teal); color:#fff; text-decoration:none; font-weight:700; } .btn:hover { background:var(--teal-d); }
+  .note { font-size:13px; color:#64748b; }
+  footer { text-align:center; color:#64748b; font-size:13px; padding:24px; border-top:1px solid #e2e8f0; }
+  footer a { color:var(--teal); }
+
+  /* ---------- small screens ---------- */
+  @media (max-width:980px) {
+    .links { position:absolute; top:84px; inset-inline:12px; z-index:9; flex-direction:column; gap:0; background:#003735f2; border-radius:12px; padding:8px; display:none; }
+    .links.open { display:flex; } .links a { display:block; padding:12px 14px; border:0; }
+    #burger { display:inline-flex; font-size:24px; }
+    .top { gap:10px; } .tools { margin-inline-start:auto; } .mini-search { display:none; }
+  }
+  @media (max-width:800px) { .info { grid-template-columns:1fr; } .cta { position:static; } .brand small { display:none; } }
+  @media (max-width:480px) { .top { padding:12px 12px; gap:8px; } .brand img { width:42px; height:42px; } .brand span { display:none; } .tools { gap:4px; min-width:0; } .login { padding:8px 12px; font-size:13px; } .ibtn { padding:6px 6px; font-size:14px; } .center { padding-bottom:80px; } .bar button { padding:0 16px; } }
+</style>
+</head>
+<body>
+<section class="hero" aria-label="Welcome">
+  <video id="vid" autoplay muted loop playsinline preload="metadata" poster="/static/video/dubai-creek-poster.jpg" aria-hidden="true">
+    <source src="/static/video/dubai-creek.webm" type="video/webm">
+  </video>
+  <div class="shade"></div>
+
+  <header class="top">
+    <a class="brand" href="/" aria-label="Dubai Support Portal">
+      <img src="/static/logo.svg" alt="">
+      <span><b id="brandName"></b><small id="brandSub"></small></span>
+    </a>
+    <ul class="links" id="links"></ul>
+    <div class="tools">
+      <form class="mini-search" id="miniForm" role="search"><span aria-hidden="true">🔍</span><input id="miniQ" type="search" aria-label="Search"></form>
+      <button class="ibtn" id="a11y" type="button" title="Accessibility" aria-label="Accessibility">♿</button>
+      <button class="ibtn" id="lang" type="button"><span class="lbl" id="langLbl"></span></button>
+      <a class="login" id="loginBtn" href="/login"></a>
+      <button class="ibtn" id="burger" type="button" aria-controls="links" aria-expanded="false" aria-label="Menu">☰</button>
+    </div>
+  </header>
+
+  <div class="center">
+    <h1 style="margin:0">
+      <span class="welcome" id="welcome"></span>
+      <span class="mark" id="mark" style="display:block"></span>
+    </h1>
+    <form class="bar" id="bigForm" role="search">
+      <input id="bigQ" type="search" autocomplete="off">
+      <button id="bigGo"></button>
+    </form>
+    <p class="hint" id="hint" role="status"></p>
+    <a class="explore" id="explore" href="/login"><span id="exploreTxt"></span><span class="chev" aria-hidden="true">›</span></a>
+  </div>
+  <button id="pp" type="button" aria-pressed="false"></button>
+</section>
+
+<main id="info" class="info">
+  <section>
+    <h2 id="h2"></h2>
+    <p class="lead" id="lead"></p>
+    <h3 id="hAbout"></h3><p id="about"></p>
+    <h3 id="hServ"></h3><div class="grid" id="services"></div>
+    <h3 id="hWhy"></h3><ul class="why" id="why"></ul>
+  </section>
+  <aside class="cta">
+    <h3 id="ctaTitle"></h3><p id="ctaText"></p>
+    <a class="btn" id="ctaBtn" href="/login"></a>
+    <p class="note" id="ctaNote"></p>
+  </aside>
+</main>
+<footer>
+  <div id="foot"></div>
+  <div>Video: “Dubai creek” by Iyhab1994, <a href="https://commons.wikimedia.org/wiki/File:Dubai_creek.webm" rel="noopener">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>. Logo: original artwork for this project.</div>
+</footer>
+
+<script src="/static/use_cases.js"></script>
+<script>
+const T = {
+  en: { brand:"Dubai Support Portal", sub:"GOVERNMENT SERVICES", welcome:"Welcome to", lang:"العربية", login:"Log in / Register", toApp:"My account",
+        nav:["Home","Living","Visiting","Investing","Services","Participate","About Dubai","More"],
+        search:"Search…", ph:"Search services, e.g. “address change”", go:"Search", explore:"Explore services", pause:"Pause video", play:"Play video",
+        none:"No matching service yet. Try “ID”, “address”, “license” or “vehicle”.",
+        h2:"One place for your government services",
+        lead:"Placeholder text: find out what you need, prepare your documents and complete your applications online, without repeated visits to a service centre.",
+        hAbout:"About the portal", about:"Placeholder text: the Dubai Support Portal brings services from several departments together in one place. This section will describe the portal's purpose, the departments involved and how to get help.",
+        hServ:"Popular services", hWhy:"Why use the portal",
+        why:["Placeholder: clear lists of the documents each service needs","Placeholder: fees and processing times shown before you apply","Placeholder: available in English and Arabic","Placeholder: track your applications in one place"],
+        ctaTitle:"Access your account", ctaText:"Sign in with your email to start an application, check a status or manage your documents.", ctaNote:"We email you a one-time code. No password needed.",
+        foot:"Placeholder footer: contact details, privacy policy and terms of use." },
+  ar: { brand:"بوابة دبي للدعم", sub:"الخدمات الحكومية", welcome:"مرحباً بكم في", lang:"English", login:"تسجيل الدخول / إنشاء حساب", toApp:"حسابي",
+        nav:["الرئيسية","المعيشة","الزيارة","الاستثمار","الخدمات","المشاركة","عن دبي","المزيد"],
+        search:"بحث…", ph:"ابحث عن خدمة، مثل «تغيير العنوان»", go:"بحث", explore:"استكشف الخدمات", pause:"إيقاف الفيديو", play:"تشغيل الفيديو",
+        none:"لا توجد خدمة مطابقة بعد. جرّب «الهوية» أو «العنوان» أو «الرخصة» أو «المركبة».",
+        h2:"مكان واحد لجميع خدماتك الحكومية",
+        lead:"نص تجريبي: اعرف ما تحتاجه، وجهّز مستنداتك، وأنجز طلباتك عبر الإنترنت دون زيارات متكررة لمركز الخدمة.",
+        hAbout:"عن البوابة", about:"نص تجريبي: تجمع بوابة دبي للدعم خدمات عدة جهات في مكان واحد. سيصف هذا القسم هدف البوابة والجهات المشاركة وكيفية الحصول على المساعدة.",
+        hServ:"الخدمات الأكثر طلباً", hWhy:"لماذا تستخدم البوابة",
+        why:["نص تجريبي: قوائم واضحة بالمستندات المطلوبة لكل خدمة","نص تجريبي: عرض الرسوم ومدة المعالجة قبل التقديم","نص تجريبي: متاحة بالعربية والإنجليزية","نص تجريبي: تابع طلباتك في مكان واحد"],
+        ctaTitle:"ادخل إلى حسابك", ctaText:"سجّل الدخول ببريدك الإلكتروني لبدء طلب أو متابعة حالته أو إدارة مستنداتك.", ctaNote:"سنرسل إليك رمزاً لمرة واحدة عبر البريد. لا حاجة لكلمة مرور.",
+        foot:"نص تجريبي للتذييل: بيانات التواصل وسياسة الخصوصية وشروط الاستخدام." }
+};
+const $ = id => document.getElementById(id);
+let L = localStorage.getItem("ge_lang") || "en", signedIn = false;
+const vid = $("vid");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function target(){ return signedIn ? "/app" : "/login"; }
+function setLang(){
+  const t = T[L]; document.documentElement.lang = L; document.documentElement.dir = L === "ar" ? "rtl" : "ltr"; document.title = t.brand;
+  $("brandName").textContent = t.brand; $("brandSub").textContent = t.sub; $("welcome").textContent = t.welcome;
+  // Wordmark: "dubai" + dot + "support" (Arabic shows the Arabic name instead).
+  const m = $("mark"); m.replaceChildren();
+  if (L === "ar") m.textContent = "دبي للدعم";
+  else { m.append("dubai"); const d = document.createElement("span"); d.className = "dot"; d.textContent = "."; const s = document.createElement("span"); s.className = "light"; s.textContent = "support"; m.append(d, s); }
+  const hrefs = ["/", "#info", "#info", "#info", target(), "#info", "#about", "#info"];
+  $("links").replaceChildren(...t.nav.map((n, i) => { const li = document.createElement("li"), a = document.createElement("a"); a.textContent = n; a.href = hrefs[i]; if (i === 0) a.setAttribute("aria-current", "page"); li.append(a); return li; }));
+  $("miniQ").placeholder = t.search; $("bigQ").placeholder = t.ph; $("bigQ").setAttribute("aria-label", t.ph); $("bigGo").textContent = t.go; $("exploreTxt").textContent = t.explore;
+  $("langLbl").textContent = t.lang; $("loginBtn").textContent = signedIn ? t.toApp : t.login; $("loginBtn").href = target(); $("explore").href = target();
+  for (const k of ["h2","lead","hAbout","about","hServ","hWhy","ctaTitle","ctaText","ctaNote","foot"]) $(k).textContent = t[k];
+  $("ctaBtn").textContent = signedIn ? t.toApp : t.login; $("ctaBtn").href = target();
+  $("services").replaceChildren(...USE_CASES.map(u => { const e = document.createElement("div"); e.className = "tile"; const b = document.createElement("b"); b.textContent = u.icon + " " + u[L].name; e.append(b, u[L].dept); return e; }));
+  $("why").replaceChildren(...t.why.map(x => { const li = document.createElement("li"); li.textContent = x; return li; }));
+  syncPP();
+}
+function syncPP(){ const paused = vid.paused; $("pp").textContent = paused ? "▶" : "❚❚"; $("pp").setAttribute("aria-pressed", paused); $("pp").setAttribute("aria-label", paused ? T[L].play : T[L].pause); }
+
+$("pp").onclick = () => { vid.paused ? vid.play().catch(() => {}) : vid.pause(); };
+vid.addEventListener("play", syncPP); vid.addEventListener("pause", syncPP);
+if (reduce) { vid.removeAttribute("autoplay"); vid.pause(); }
+$("lang").onclick = () => { L = L === "en" ? "ar" : "en"; localStorage.setItem("ge_lang", L); setLang(); };
+$("burger").onclick = () => { const o = $("links").classList.toggle("open"); $("burger").setAttribute("aria-expanded", o); };
+$("a11y").onclick = () => { document.body.style.fontSize = document.body.style.fontSize ? "" : "19px"; };
+
+function search(q){
+  q = q.trim().toLowerCase(); if (!q) return;
+  const hit = USE_CASES.find(u => [u.en.name, u.ar.name, u.id, u.en.dept].some(s => s.toLowerCase().includes(q)) ||
+    q.split(/\s+/).some(w => w.length > 2 && u.en.name.toLowerCase().includes(w)));
+  if (hit) location.href = (signedIn ? "/app#" : "/login#") + encodeURIComponent(hit.id);
+  else $("hint").textContent = T[L].none;
+}
+$("bigForm").onsubmit = e => { e.preventDefault(); $("hint").textContent = ""; search($("bigQ").value); };
+$("miniForm").onsubmit = e => { e.preventDefault(); $("hint").textContent = ""; $("bigQ").value = $("miniQ").value; search($("miniQ").value); };
+
+setLang();
+fetch("/api/auth/me").then(r => { signedIn = r.ok; setLang(); }).catch(() => {});
+</script>
+</body>
+</html>
