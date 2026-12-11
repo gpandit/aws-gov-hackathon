@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GovEase</title>
+<style>
+  :root { --bg:#f4f6f8; --pri:#0b5cad; --card:#fff; --mine:#dbeafe; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, "Segoe UI", Tahoma, sans-serif; background:var(--bg); color:#1b1f23; }
+  header { background:var(--pri); color:#fff; padding:12px 20px; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { margin:0; font-size:20px; }
+  main { max-width:820px; margin:0 auto; padding:16px; display:flex; flex-direction:column; height:calc(100vh - 56px); }
+  #log { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:8px 0; }
+  .msg { background:var(--card); padding:10px 14px; border-radius:12px; max-width:92%; white-space:pre-wrap; box-shadow:0 1px 2px #0002; }
+  .me { background:var(--mine); align-self:flex-start; }
+  .bot { align-self:flex-end; }
+  [dir=rtl] .me { align-self:flex-end; } [dir=rtl] .bot { align-self:flex-start; }
+  .msg table { border-collapse:collapse; margin:6px 0; } .msg td,.msg th { border:1px solid #cbd5e1; padding:3px 8px; }
+  form { display:flex; gap:8px; flex-wrap:wrap; padding-top:8px; }
+  textarea { flex:1 1 100%; min-height:64px; padding:10px; font:inherit; border:1px solid #94a3b8; border-radius:8px; }
+  .acct { position:relative; }
+  #avatar { width:40px; height:40px; border-radius:50%; padding:0; background:#fff; color:var(--pri); font-weight:700; border:2px solid #fff8; cursor:pointer; }
+  #menu { position:absolute; inset-inline-end:0; top:48px; min-width:250px; background:#fff; color:#1b1f23; border-radius:10px; box-shadow:0 4px 18px #0004; z-index:10; overflow:hidden; }
+  #menu .who { padding:12px 14px; border-bottom:1px solid #e2e8f0; }
+  #mail { font-size:14px; color:#475569; word-break:break-all; }
+  .badge { display:inline-block; margin-top:4px; padding:1px 8px; border-radius:99px; font-size:12px; background:#dcfce7; color:#166534; }
+  .badge.no { background:#fef3c7; color:#92400e; }
+  #menu .item { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; padding:10px 14px; margin:0; border:0; border-radius:0; background:#fff; text-align:start; font:inherit; cursor:pointer; }
+  #menu button.item:hover { background:#f1f5f9; } #menu button.item { color:#b91c1c; }
+  [hidden] { display:none !important; }
+  select,button { font:inherit; padding:8px 12px; border-radius:8px; border:1px solid #94a3b8; background:#fff; }
+  button.send { background:var(--pri); color:#fff; border:0; margin-inline-start:auto; }
+  button:disabled { opacity:.6; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
+  .chips button { font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">GovEase</h1>
+  <div class="acct">
+    <button id="avatar" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><span id="initials" aria-hidden="true"></span></button>
+    <div id="menu" role="menu" hidden>
+      <div class="who"><b id="fullName"></b>
+        <div id="mail" dir="ltr"></div>
+        <span id="ver" class="badge" hidden></span></div>
+      <label class="item"><span id="langLabel"></span>
+        <select id="lang" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option></select></label>
+      <button id="out" type="button" role="menuitem" class="item"></button>
+    </div>
+  </div>
+</header>
+<main>
+  <div id="log" aria-live="polite"></div>
+  <div class="chips" id="chips"></div>
+  <form id="f">
+    <textarea id="prompt" required></textarea>
+    <label><span id="docLabel"></span> <select id="doc"></select></label>
+    <button type="button" id="reset"></button>
+    <button class="send" id="send"></button>
+  </form>
+</main>
+<script>
+const T = {
+  en: { title:"GovEase: government services assistant", ph:"Ask about a service, or say what you need…", send:"Send", doc:"Document:", none:"(none)", out:"Sign out", acct:"My Account", langL:"Language", ver:"✓ Email verified", unver:"Email not verified", reset:"New chat", wait:"Working…",
+        chips:["What documents do I need to renew a business license, and what does it cost?","I need to renew my business license and change my address. Here is my ID.","Yes, please go ahead and submit."] },
+  ar: { title:"جوفإيز: مساعد الخدمات الحكومية", ph:"اسأل عن خدمة أو اكتب ما تحتاجه…", send:"إرسال", doc:"المستند:", none:"(لا يوجد)", out:"تسجيل الخروج", acct:"حسابي", langL:"اللغة", ver:"✓ البريد موثّق", unver:"البريد غير موثّق", reset:"محادثة جديدة", wait:"جارٍ العمل…",
+        chips:["ما هي المستندات المطلوبة لتجديد رخصة تجارية وكم الرسوم؟","أريد تجديد رخصتي التجارية وتغيير عنواني. هذه هويتي.","نعم، تفضل بتقديم الطلب."] }
+};
+const $ = id => document.getElementById(id);
+let ME = null;
+function showVerified(){ const v = $("ver"); if (!ME) return; v.hidden = false; v.className = "badge" + (ME.email_verified ? "" : " no");
+  v.textContent = ME.email_verified ? T[$("lang").value].ver : T[$("lang").value].unver; }
+function toggleMenu(open){ $("menu").hidden = !open; $("avatar").setAttribute("aria-expanded", open); }
+$("avatar").onclick = e => { e.stopPropagation(); toggleMenu($("menu").hidden); };
+document.addEventListener("click", e => { if (!$("menu").contains(e.target)) toggleMenu(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") toggleMenu(false); });
+let session = localStorage.getItem("ge_session") || crypto.randomUUID();
+localStorage.setItem("ge_session", session);
+
+function esc(s){ return s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+// Minimal safe renderer: escape first, then bold and pipe tables.
+function render(s){
+  let h = esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  h = h.replace(/((?:^\|.*\|\s*$\n?)+)/gm, blk => {
+    const rows = blk.trim().split("\n").filter(r => !/^\|[\s:|-]+\|$/.test(r));
+    return "<table>" + rows.map((r,i) => "<tr>" + r.slice(1,-1).split("|").map(c => `<${i?"td":"th"}>${c.trim()}</${i?"td":"th"}>`).join("") + "</tr>").join("") + "</table>";
+  });
+  return h;
+}
+function add(cls, text, html){ const d = document.createElement("div"); d.className = "msg " + cls; d.dir = "auto";
+  if (html) d.innerHTML = render(text); else d.textContent = text; $("log").append(d); d.scrollIntoView(); return d; }
+
+function setLang(l){
+  const t = T[l]; document.documentElement.lang = l; document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+  $("title").textContent = t.title; $("prompt").placeholder = t.ph; $("send").textContent = t.send;
+  $("docLabel").textContent = t.doc; $("out").textContent = t.out; $("langLabel").textContent = t.langL; $("avatar").title = $("avatar").ariaLabel = t.acct; showVerified(); $("reset").textContent = t.reset;
+  $("doc").options[0].text = t.none;
+  $("chips").replaceChildren(...t.chips.map(c => { const b = document.createElement("button"); b.type="button"; b.textContent=c; b.onclick=()=>{ $("prompt").value=c; $("prompt").focus(); }; return b; }));
+  localStorage.setItem("ge_lang", l);
+}
+async function init(){
+  const me = await fetch("/api/auth/me"); if (!me.ok) return location.href = "/login";
+  const u = await me.json(); ME = u; $("initials").textContent = ((u.first_name[0] || "") + (u.last_name[0] || "")).toUpperCase();
+  $("fullName").textContent = u.first_name + " " + u.last_name; $("mail").textContent = u.email; showVerified();
+  const o = document.createElement("option"); o.value = ""; $("doc").append(o);
+  (await (await fetch("/api/samples")).json()).forEach(k => { const e = document.createElement("option"); e.value = k; e.text = k.replace("samples/",""); $("doc").append(e); });
+  const l = localStorage.getItem("ge_lang") || "en"; $("lang").value = l; setLang(l);
+}
+$("out").onclick = async () => { await fetch("/api/auth/logout", {method:"POST"}); location.href = "/login"; };
+$("lang").onchange = e => setLang(e.target.value);
+$("reset").onclick = () => { session = crypto.randomUUID(); localStorage.setItem("ge_session", session); $("log").replaceChildren(); };
+$("f").onsubmit = async e => {
+  e.preventDefault();
+  const prompt = $("prompt").value.trim(); if (!prompt) return;
+  add("me", prompt); $("prompt").value = ""; $("send").disabled = true;
+  const wait = add("bot", T[$("lang").value].wait);
+  try {
+    const r = await fetch("/api/chat", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ prompt, document_key: $("doc").value || null, session_id: session }) });
+    if (r.status === 401) return location.href = "/login";
+    const j = await r.json(); session = j.session_id || session; localStorage.setItem("ge_session", session);
+    wait.remove(); add("bot", r.ok ? (typeof j.reply === "string" ? j.reply : JSON.stringify(j.reply)) : "⚠ " + j.error, r.ok);
+  } catch (err) { wait.remove(); add("bot", "⚠ " + err.message); }
+  $("send").disabled = false;
+};
+$("prompt").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) $("f").requestSubmit(); });
+init();
+</script>
+</body>
+</html>
