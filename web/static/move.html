@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moving house</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family:"Dubai"; font-weight:400; src:url(/static/fonts/DubaiRegular.woff2) format("woff2"); font-display:swap; }
+  @font-face { font-family:"Dubai"; font-weight:500; src:url(/static/fonts/DubaiMedium.woff2) format("woff2"); font-display:swap; }
+  @font-face { font-family:"Dubai"; font-weight:700; src:url(/static/fonts/DubaiBold.woff2) format("woff2"); font-display:swap; }
+  :root { --pri:#006A67; --dark:#003735; --acc:#21BEBA; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; font:400 16px/1.6 "Dubai",system-ui,sans-serif; background:#f4f7f7; color:#1b1f23; }
+  :focus-visible { outline:3px solid #fbbf24; outline-offset:2px; border-radius:6px; }
+  header { height:56px; background:var(--pri); color:#fff; padding:0 16px; display:flex; align-items:center; gap:12px; }
+  .home { display:flex; align-items:center; gap:10px; color:#fff; text-decoration:none; flex:1; font-weight:700; } .home img { width:34px; height:34px; }
+  header select { font:inherit; padding:4px 8px; border-radius:6px; border:0; }
+  main { max-width:860px; margin:0 auto; padding:24px 16px 56px; }
+  .crumb { color:var(--pri); text-decoration:none; font-weight:500; } h1 { margin:8px 0 4px; font-size:30px; color:var(--dark); } .sub { margin:0 0 18px; color:#475569; }
+  .card { background:#fff; border-radius:14px; padding:22px; box-shadow:0 1px 4px #0002; margin-bottom:16px; } .card h2 { margin:0 0 8px; font-size:20px; color:var(--dark); }
+  label.opt { display:flex; gap:10px; align-items:flex-start; margin:8px 0; cursor:pointer; } label.opt input { margin-top:6px; width:18px; height:18px; }
+  .slot { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:10px 0; border-top:1px solid #e2e8f0; } .slot:first-of-type { border-top:0; }
+  .slot .nm { flex:1 1 220px; font-weight:500; } .slot .st { font-size:14px; color:#475569; flex:1 1 180px; word-break:break-all; }
+  button, .btn { font:inherit; font-weight:700; padding:10px 20px; border-radius:10px; border:0; background:var(--pri); color:#fff; cursor:pointer; text-decoration:none; display:inline-block; }
+  button:hover:not(:disabled), .btn:hover { background:var(--dark); } button:disabled { opacity:.55; cursor:default; }
+  button.ghost { background:#fff; color:var(--pri); border:2px solid var(--pri); padding:6px 14px; font-size:14px; } button.ghost:hover { background:#E3FFFD !important; color:var(--pri); }
+  button.go { font-size:18px; padding:14px 30px; } button.green { background:#15803d; } button.green:hover:not(:disabled) { background:#166534; }
+  .busy { display:flex; gap:14px; align-items:center; } .spin { width:26px; height:26px; border:4px solid #cbd5e1; border-top-color:var(--pri); border-radius:50%; animation:sp 1s linear infinite; }
+  @keyframes sp { to { transform:rotate(360deg); } } @media (prefers-reduced-motion:reduce) { .spin { animation:none; } }
+  .msg { margin-top:10px; font-weight:500; } .err { color:#b91c1c; } .okc { color:#166534; }
+  .banner { border-radius:10px; padding:12px 14px; margin:10px 0; } .banner.bad { background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; } .banner.good { background:#f0fdf4; border:1px solid #86efac; color:#166534; } .banner.info { background:#F2FFFD; border:1px solid #99e6e1; color:var(--dark); }
+  .totals { display:flex; gap:12px; flex-wrap:wrap; margin:12px 0; } .tot { flex:1 1 150px; background:#f1f5f9; border-radius:10px; padding:10px 14px; } .tot b { display:block; font-size:22px; color:var(--dark); }
+  .step { border:2px solid #e2e8f0; border-radius:12px; padding:14px; margin:12px 0; } .step.ready { border-color:#86efac; } .step.needs_attention { border-color:#fcd34d; } .step.blocked { border-color:#fca5a5; }
+  .step h3 { margin:0; font-size:18px; color:var(--dark); display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .num { background:var(--pri); color:#fff; border-radius:50%; width:28px; height:28px; display:inline-grid; place-items:center; font-size:15px; }
+  .badge { font-size:13px; padding:1px 10px; border-radius:99px; font-weight:500; } .badge.ready { background:#dcfce7; color:#166534; } .badge.needs_attention { background:#fef3c7; color:#92400e; } .badge.blocked { background:#fee2e2; color:#991b1b; }
+  .meta { color:#475569; font-size:14px; margin:2px 0 6px; } ul.docs { list-style:none; margin:6px 0 0; padding:0; } ul.docs li { padding:3px 0; } .d-ok::before { content:"✓ "; color:#166534; font-weight:700; } .d-missing::before { content:"○ "; color:#92400e; font-weight:700; } .d-problem::before { content:"✕ "; color:#b91c1c; font-weight:700; }
+  details { margin-top:12px; } summary { cursor:pointer; color:var(--pri); font-weight:500; } ol.trace { margin:8px 0 0; padding-inline-start:22px; } ol.trace li { margin:3px 0; } .arg { color:#64748b; font-size:13px; word-break:break-all; }
+  .num2 { direction:ltr; unicode-bidi:plaintext; font-family:ui-monospace,Menlo,monospace; }
+  @media (max-width:560px) { h1 { font-size:24px; } }
+</style>
+</head>
+<body>
+<header><a class="home" href="/"><img src="/static/logo.svg" alt=""><span data-t="brand"></span></a>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option></select></header>
+<main>
+  <a class="crumb" href="/app#life-events" data-t="back"></a>
+  <h1 data-t="title"></h1><p class="sub" data-t="sub"></p>
+
+  <section class="card" id="setup">
+    <h2 data-t="gAbout"></h2>
+    <label class="opt"><input type="checkbox" id="hasBiz"><span data-t="biz"></span></label>
+    <label class="opt"><input type="checkbox" id="hasVeh"><span data-t="veh"></span></label>
+    <h2 style="margin-top:18px" data-t="gDocs"></h2><p class="meta" data-t="docsHelp"></p>
+    <div id="slots"></div>
+    <div style="margin-top:16px"><button class="go" id="planBtn" type="button" data-t="plan"></button></div>
+    <div class="msg err" id="setupMsg" role="alert"></div>
+  </section>
+
+  <section class="card" id="busy" hidden><div class="busy"><div class="spin" aria-hidden="true"></div><div><b data-t="working"></b><div class="meta" data-t="workingSub"></div></div></div></section>
+
+  <section id="result" hidden>
+    <div class="card">
+      <h2 data-t="rTitle"></h2><div id="idBanner"></div><p id="summary"></p>
+      <div class="totals"><div class="tot"><b id="tFee"></b><span data-t="tFee"></span></div><div class="tot"><b id="tDays"></b><span data-t="tDays"></span></div><div class="tot"><b id="tVisits"></b><span data-t="tVisits"></span></div></div>
+      <div id="steps"></div>
+      <p id="next" class="banner info"></p>
+      <details id="traceBox"><summary data-t="whatDid"></summary><ol class="trace" id="trace"></ol></details>
+    </div>
+    <div class="card" id="confirmCard">
+      <div id="confirmOk" hidden>
+        <h2 data-t="cTitle"></h2><p data-t="cText"></p>
+        <label class="opt"><input type="checkbox" id="cOk"><span data-t="cOk"></span></label>
+        <button class="green" id="submitBtn" type="button" disabled></button><div class="msg err" id="submitMsg" role="alert"></div>
+      </div>
+      <div id="confirmNo" hidden><div class="banner bad" data-t="cNo"></div><button class="ghost" id="again" type="button" data-t="again"></button></div>
+    </div>
+  </section>
+
+  <section class="card" id="done" hidden>
+    <h2 id="dTitle"></h2><p id="dSummary"></p><div id="dList"></div>
+    <div class="row" style="margin-top:12px"><button class="ghost" id="statusBtn" type="button" data-t="check"></button> <a class="btn" href="/app#life-events" data-t="backBtn"></a></div>
+    <div class="msg" id="statusOut" role="status"></div>
+    <details id="dTraceBox"><summary data-t="whatDid"></summary><ol class="trace" id="dTrace"></ol></details>
+  </section>
+</main>
+<script>
+const T = {
+  en:{ brand:"Dubai Support Portal", back:"← Life Events", title:"Moving house", sub:"Tell us what is changing and share your documents. The agent checks everything before you leave home and files it all in the right order.",
+    gAbout:"About your move", biz:"I have a business license to update", veh:"I have a vehicle registered in my name", gDocs:"Your documents", docsHelp:"Use the demo documents to try it, or upload your own (PDF, JPG or PNG, up to 4 MB).",
+    slot:{lease:"Lease contract for the new address", license:"Existing business license", tax:"Tax clearance certificate", title:"Vehicle title", insurance:"Insurance certificate"},
+    none:"Not added", demo:"Use demo document", upload:"Upload", remove:"Remove", demoTag:"Demo document", uploaded:"Uploaded",
+    plan:"Plan my move", working:"The agent is working on your move", workingSub:"It reads your documents and checks the requirements. This can take up to a minute.",
+    rTitle:"Your move plan", idBad:"Your Emirates ID has expired or is missing. Renew it first, then plan your move again.", idSoon:"Your Emirates ID expires soon. Consider renewing it too.", renewId:"Renew my ID", idOk:"Your Emirates ID is valid.",
+    tFee:"Total fees", tDays:"Earliest completion (days)", tVisits:"Office visits avoided", days:"days", fee:"Fee", ready:"Ready", needs_attention:"Needs attention", blocked:"Blocked", portal:"Do this in the portal",
+    whatDid:"What the agent did", cTitle:"Confirm and submit", cText:"The agent will file these applications in order. Nothing is submitted until you confirm.", cOk:"I confirm that my details and documents are correct.",
+    submit:"Confirm and submit {n} applications", cNo:"Fix the items marked above, then plan again. Nothing has been submitted.", again:"Plan again",
+    dTitle:"Submitted", dTitleBad:"Not everything was submitted", check:"Check status with the agent", backBtn:"Back to Life Events", already:"already filed",
+    tool:{get_citizen_profile:"Checked your saved ID", sequence_services:"Ordered the services", lookup_service:"Looked up requirements", extract_document:"Read a document", search_requirements:"Checked the rules", submit_application:"Submitted an application", check_status:"Checked a status", translate_text:"Translated text", book_appointment:"Booked an appointment"},
+    e:{agent_unavailable:"The agent could not be reached. Try again in a moment.", agent_format:"The agent's answer could not be read. Try again.", too_many_requests:"Too many tries. Wait a few minutes.", no_plan:"That plan has expired. Plan again.", bad_file:"Use a PDF, JPG or PNG up to 4 MB.", unavailable:"Something went wrong. Try again.", lease:"Add the lease contract for your new address."},
+    sd:"Status" },
+  ar:{ brand:"بوابة دبي للدعم", back:"→ أحداث الحياة", title:"الانتقال إلى منزل جديد", sub:"أخبرنا بما يتغير وشارك مستنداتك. يتحقق الوكيل من كل شيء قبل أن تغادر منزلك ويقدّم الطلبات بالترتيب الصحيح.",
+    gAbout:"عن انتقالك", biz:"لدي رخصة تجارية تحتاج إلى تحديث", veh:"لدي مركبة مسجلة باسمي", gDocs:"مستنداتك", docsHelp:"استخدم المستندات التجريبية للتجربة، أو ارفع مستنداتك (PDF أو JPG أو PNG حتى 4 ميغابايت).",
+    slot:{lease:"عقد الإيجار للعنوان الجديد", license:"الرخصة التجارية الحالية", tax:"شهادة إبراء الذمة الضريبية", title:"ملكية المركبة", insurance:"شهادة التأمين"},
+    none:"لم تتم الإضافة", demo:"استخدم مستنداً تجريبياً", upload:"رفع", remove:"إزالة", demoTag:"مستند تجريبي", uploaded:"تم الرفع",
+    plan:"خطّط لانتقالي", working:"الوكيل يعمل على انتقالك", workingSub:"يقرأ مستنداتك ويتحقق من المتطلبات. قد يستغرق ذلك حتى دقيقة.",
+    rTitle:"خطة انتقالك", idBad:"هويتك الإماراتية منتهية أو غير موجودة. جدّدها أولاً ثم خطّط لانتقالك من جديد.", idSoon:"تنتهي هويتك الإماراتية قريباً. فكّر في تجديدها أيضاً.", renewId:"جدّد هويتي", idOk:"هويتك الإماراتية سارية.",
+    tFee:"إجمالي الرسوم", tDays:"أقرب إنجاز (أيام)", tVisits:"زيارات مكتبية موفّرة", days:"أيام", fee:"الرسوم", ready:"جاهز", needs_attention:"يحتاج إلى انتباه", blocked:"متوقف", portal:"أنجزه في البوابة",
+    whatDid:"ما الذي فعله الوكيل", cTitle:"أكّد وقدّم", cText:"سيقدّم الوكيل هذه الطلبات بالترتيب. لن يتم تقديم شيء قبل تأكيدك.", cOk:"أؤكد أن بياناتي ومستنداتي صحيحة.",
+    submit:"أكّد وقدّم {n} طلبات", cNo:"صحّح العناصر المحددة أعلاه ثم خطّط من جديد. لم يتم تقديم أي شيء.", again:"خطّط من جديد",
+    dTitle:"تم التقديم", dTitleBad:"لم يتم تقديم كل شيء", check:"تحقق من الحالة عبر الوكيل", backBtn:"العودة إلى أحداث الحياة", already:"مقدّم مسبقاً",
+    tool:{get_citizen_profile:"تحقق من هويتك المحفوظة", sequence_services:"رتّب الخدمات", lookup_service:"بحث عن المتطلبات", extract_document:"قرأ مستنداً", search_requirements:"تحقق من القواعد", submit_application:"قدّم طلباً", check_status:"تحقق من حالة", translate_text:"ترجم نصاً", book_appointment:"حجز موعداً"},
+    e:{agent_unavailable:"تعذر الوصول إلى الوكيل. حاول بعد قليل.", agent_format:"تعذرت قراءة إجابة الوكيل. حاول مرة أخرى.", too_many_requests:"محاولات كثيرة. انتظر بضع دقائق.", no_plan:"انتهت صلاحية هذه الخطة. خطّط من جديد.", bad_file:"استخدم ملف PDF أو JPG أو PNG حتى 4 ميغابايت.", unavailable:"حدث خطأ. حاول مرة أخرى.", lease:"أضف عقد الإيجار للعنوان الجديد."},
+    sd:"الحالة" }
+};
+const DEMO = { lease:"samples/lease-contract.pdf", license:"samples/business-license.pdf", tax:"samples/tax-clearance-certificate.pdf", title:"samples/vehicle-title.pdf", insurance:"samples/insurance-certificate.pdf" };
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+let L = localStorage.getItem("ge_lang") || "en", docs = {}, lastPlan = null, lastDone = null;
+
+const needed = () => ["lease"].concat($("hasBiz").checked ? ["license","tax"] : [], $("hasVeh").checked ? ["title","insurance"] : []);
+function paint(){
+  const t = T[L]; document.documentElement.lang = L; document.documentElement.dir = L === "ar" ? "rtl" : "ltr"; $("lang").value = L; document.title = t.title;
+  document.querySelectorAll("[data-t]").forEach(e => { if (t[e.dataset.t] != null) e.textContent = t[e.dataset.t]; });
+  document.querySelectorAll("#tFee,#tDays,#tVisits").forEach(() => {});
+  renderSlots(); if (lastPlan) renderPlan(lastPlan); if (lastDone) renderDone(lastDone);
+}
+$("lang").onchange = e => { L = e.target.value; localStorage.setItem("ge_lang", L); paint(); };
+["hasBiz","hasVeh"].forEach(id => $(id).onchange = renderSlots);
+
+function renderSlots(){
+  const t = T[L], box = $("slots"); box.replaceChildren();
+  needed().forEach(slot => {
+    const row = el("div", null, "slot"), d = docs[slot];
+    row.append(el("div", t.slot[slot], "nm"), el("div", d ? (d.demo ? t.demoTag : t.uploaded) + (d.name ? ": " + d.name : "") : t.none, "st"));
+    if (!d) {
+      const demo = el("button", t.demo, "ghost"); demo.type = "button"; demo.onclick = () => { docs[slot] = { key:DEMO[slot], demo:true }; renderSlots(); };
+      const up = el("button", t.upload, "ghost"), f = el("input"); up.type = "button"; f.type = "file"; f.accept = "application/pdf,image/jpeg,image/png"; f.hidden = true;
+      up.onclick = () => f.click();
+      f.onchange = async () => { const file = f.files[0]; if (!file) return; const fd = new FormData(); fd.append("slot", slot); fd.append("file", file);
+        up.disabled = true; const r = await fetch("/api/move/doc", { method:"POST", body:fd }), j = await r.json().catch(() => ({}));
+        if (r.status === 401) return location.href = "/login";
+        if (!r.ok) { $("setupMsg").textContent = t.e[j.error] || t.e.unavailable; up.disabled = false; return; }
+        $("setupMsg").textContent = ""; docs[slot] = { key:j.key, name:file.name.slice(0, 40) }; renderSlots(); };
+      row.append(demo, up, f);
+    } else { const rm = el("button", t.remove, "ghost"); rm.type = "button"; rm.onclick = () => { delete docs[slot]; renderSlots(); }; row.append(rm); }
+    box.append(row);
+  });
+}
+
+async function api(url, body){
+  const r = await fetch(url, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) });
+  if (r.status === 401) { location.href = "/login"; return {}; }
+  return { ok:r.ok, j:await r.json().catch(() => ({})) };
+}
+const showOnly = id => ["setup","busy","result","done"].forEach(x => $(x).hidden = x !== id && !(id === "result" && x === "setup" && false));
+
+$("planBtn").onclick = async () => {
+  const t = T[L]; $("setupMsg").textContent = "";
+  if (!docs.lease) { $("setupMsg").textContent = t.e.lease; return; }
+  const sel = {}; needed().forEach(s => { if (docs[s]) sel[s] = docs[s].key; });
+  $("setup").hidden = true; $("busy").hidden = false; $("result").hidden = true; $("done").hidden = true;
+  const { ok, j } = await api("/api/move/plan", { has_business:$("hasBiz").checked, has_vehicle:$("hasVeh").checked, docs:sel, language:L });
+  $("busy").hidden = true;
+  if (!ok) { $("setup").hidden = false; $("setupMsg").textContent = t.e[j.error] || t.e.unavailable; return; }
+  lastPlan = j; renderPlan(j); $("result").hidden = false; window.scrollTo(0, 0);
+};
+
+function traceList(list, tools){
+  list.replaceChildren(...tools.map(x => { const li = el("li", (T[L].tool[x.tool] || x.tool)); if (x.arg) { li.append(" ", el("span", "(" + x.arg + ")", "arg")); } return li; }));
+}
+function renderPlan(p){
+  const t = T[L], idb = $("idBanner"); idb.replaceChildren();
+  if (p.id_status === "expired" || p.id_status === "no_id" || p.id_status === "unknown") { const b = el("div", t.idBad + " ", "banner bad"), a = el("a", t.renewId, "btn"); a.href = "/service/id-renewal"; a.style.marginInlineStart = "8px"; b.append(a); idb.append(b); }
+  else if (p.id_status === "expiring_soon") idb.append(el("div", t.idSoon, "banner info")); else idb.append(el("div", t.idOk, "banner good"));
+  $("summary").textContent = p.summary || ""; $("tFee").textContent = p.total_fee; $("tDays").textContent = p.earliest_completion_days; $("tVisits").textContent = p.plan.filter(s => s.service_id !== "SVC-ID-RENEW").length;
+  $("steps").replaceChildren(...p.plan.map(s => {
+    const box = el("div", null, "step " + s.status), h = el("h3"); h.append(el("span", s.step, "num"), s.name, el("span", t[s.status], "badge " + s.status));
+    box.append(h, el("div", t.fee + " " + s.fee + " · " + s.timeline_days + " " + t.days, "meta"));
+    if (s.why) box.append(el("p", s.why)); 
+    if (s.documents.length) { const ul = el("ul", null, "docs"); s.documents.forEach(d => ul.append(el("li", d.name + (d.note ? " — " + d.note : ""), "d-" + d.status))); box.append(ul); }
+    if (s.portal_link && s.status !== "ready") { const a = el("a", t.renewId, "btn"); a.href = s.portal_link; a.style.marginTop = "8px"; box.append(a); }
+    return box; }));
+  $("next").textContent = p.next_action || ""; $("next").hidden = !p.next_action;
+  traceList($("trace"), p.tools || []); $("traceBox").hidden = !(p.tools || []).length;
+  const n = p.plan.filter(s => s.service_id !== "SVC-ID-RENEW").length;
+  $("confirmOk").hidden = !p.can_submit; $("confirmNo").hidden = p.can_submit; $("submitBtn").textContent = t.submit.replace("{n}", n); $("submitBtn").disabled = !$("cOk").checked;
+}
+$("cOk").onchange = () => { $("submitBtn").disabled = !$("cOk").checked; };
+$("again").onclick = () => { $("result").hidden = true; $("setup").hidden = false; lastPlan = null; };
+$("submitBtn").onclick = async () => {
+  const t = T[L]; $("submitBtn").disabled = true; $("submitMsg").textContent = ""; $("result").hidden = true; $("busy").hidden = false;
+  const { ok, j } = await api("/api/move/submit", { language:L }); $("busy").hidden = true;
+  if (!ok && j.error) { $("result").hidden = false; $("submitMsg").textContent = t.e[j.error] || t.e.unavailable; $("submitBtn").disabled = false; return; }
+  lastDone = j; lastPlan = null; renderDone(j); $("done").hidden = false; window.scrollTo(0, 0);
+};
+function renderDone(j){
+  const t = T[L]; $("dTitle").textContent = j.ok ? t.dTitle : t.dTitleBad; $("dSummary").textContent = j.summary || "";
+  $("dList").replaceChildren(...j.results.map(r => { const b = el("div", null, "banner " + (r.submitted ? "good" : "bad")); b.append(el("b", r.name), " · ", el("span", r.application_id, "num2"), " · " + (r.status || "")); return b; }));
+  traceList($("dTrace"), j.tools || []); $("dTraceBox").hidden = !(j.tools || []).length;
+}
+$("statusBtn").onclick = async () => {
+  const t = T[L]; $("statusBtn").disabled = true; $("statusOut").textContent = "…";
+  const { ok, j } = await api("/api/move/status", { language:L }); $("statusBtn").disabled = false;
+  if (!ok) { $("statusOut").className = "msg err"; $("statusOut").textContent = t.e[j.error] || t.e.unavailable; return; }
+  $("statusOut").className = "msg"; $("statusOut").replaceChildren(el("div", j.summary || ""), ...j.applications.map(a => el("div", a.name + ": " + a.status + (a.submitted_date ? " (" + a.submitted_date + ")" : ""))));
+  if ((j.tools || []).length) { traceList($("dTrace"), j.tools); $("dTraceBox").hidden = false; }
+};
+fetch("/api/auth/me").then(r => { if (!r.ok) location.href = "/login"; });
+paint();
+</script>
+</body>
+</html>

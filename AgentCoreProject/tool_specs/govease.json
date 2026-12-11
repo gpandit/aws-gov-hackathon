@@ -1,8 +1,187 @@
 [
-  {"name": "extract_document", "description": "Extract form fields from an uploaded document in the documents bucket, for example samples/national-id.pdf or samples/business-license.pdf.", "inputSchema": {"type": "object", "properties": {"document_key": {"type": "string"}}, "required": ["document_key"]}},
-  {"name": "lookup_service", "description": "Get required documents, fee, and timeline for a service. Accepts a service id (SVC-LICENSE-RENEW, SVC-ADDRESS-CHANGE, SVC-ID-RENEW, SVC-VEHICLE-REG) or a name such as 'business license renewal'.", "inputSchema": {"type": "object", "properties": {"service_type": {"type": "string"}}, "required": ["service_type"]}},
-  {"name": "submit_application", "description": "Submit an application and return its id.", "inputSchema": {"type": "object", "properties": {"service_type": {"type": "string"}, "form_data": {"type": "object"}, "citizen_id": {"type": "string"}}, "required": ["service_type", "form_data", "citizen_id"]}},
-  {"name": "check_status", "description": "Return the status of an application.", "inputSchema": {"type": "object", "properties": {"application_id": {"type": "string"}}, "required": ["application_id"]}},
-  {"name": "book_appointment", "description": "Book an appointment for a service.", "inputSchema": {"type": "object", "properties": {"service_type": {"type": "string"}, "preferred_date": {"type": "string"}}, "required": ["service_type", "preferred_date"]}},
-  {"name": "translate_text", "description": "Translate text to the citizen's language (ISO code such as ar or en).", "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}, "target_language": {"type": "string"}}, "required": ["text", "target_language"]}}
+  {
+    "name": "extract_document",
+    "description": "Extract form fields from an uploaded document in the documents bucket, for example samples/national-id.pdf or samples/business-license.pdf.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "document_key"
+      ]
+    }
+  },
+  {
+    "name": "lookup_service",
+    "description": "Get required documents, fee, and timeline for a service. Accepts a service id (SVC-LICENSE-RENEW, SVC-ADDRESS-CHANGE, SVC-ID-RENEW, SVC-VEHICLE-REG) or a name such as 'business license renewal'.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "service_type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "service_type"
+      ]
+    }
+  },
+  {
+    "name": "submit_application",
+    "description": "FINAL ACTION. Submit an application and return its id. Only call after check_documents returned ready=true and the citizen explicitly confirmed. Pass the same document_keys that were checked. The tool re-runs the check and refuses with documents_not_ready (nothing is saved) when a document is missing, expired or unreadable. Returns error already_submitted if one exists.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "service_type": {
+          "type": "string"
+        },
+        "form_data": {
+          "type": "object"
+        },
+        "citizen_id": {
+          "type": "string"
+        },
+        "document_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "service_type",
+        "form_data",
+        "citizen_id"
+      ]
+    }
+  },
+  {
+    "name": "check_status",
+    "description": "Return the status of an application.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "application_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "application_id"
+      ]
+    }
+  },
+  {
+    "name": "book_appointment",
+    "description": "Book an appointment for a service.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "service_type": {
+          "type": "string"
+        },
+        "preferred_date": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "service_type",
+        "preferred_date"
+      ]
+    }
+  },
+  {
+    "name": "translate_text",
+    "description": "Translate text to the citizen's language (ISO code such as ar or en).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "target_language": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "target_language"
+      ]
+    }
+  },
+  {
+    "name": "get_citizen_profile",
+    "description": "Get the signed-in citizen's saved facts needed for a pre-check: whether an Emirates ID is on file, its expiry date and status (valid, expiring_soon, expired, no_id), and the name on it. Use the citizen_id given in the request.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "citizen_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "citizen_id"
+      ]
+    }
+  },
+  {
+    "name": "sequence_services",
+    "description": "Put a bundle of services in the order they must be filed and return total fee and the earliest finish in days. Pass service ids such as SVC-ADDRESS-CHANGE, SVC-LICENSE-RENEW, SVC-VEHICLE-REG, SVC-ID-RENEW.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "service_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "service_ids"
+      ]
+    }
+  },
+  {
+    "name": "search_requirements",
+    "description": "Search the government requirements knowledge base for eligibility rules, deadlines, late fees and common rejection reasons. Ask one specific question.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "question"
+      ]
+    }
+  },
+  {
+    "name": "check_documents",
+    "description": "PRE-SUBMISSION CHECK. Run this before submit_application. Reads each uploaded document, compares its fields (document type, expiry date, name) with the service's required documents and the citizen's profile, and returns ready (true/false), blocking problems (missing, expired, unreadable, wrong name) and warnings. If ready is false, do not submit: tell the citizen what is missing or expired.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "service_type": {
+          "type": "string"
+        },
+        "document_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "citizen_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "service_type",
+        "citizen_id"
+      ]
+    }
+  }
 ]

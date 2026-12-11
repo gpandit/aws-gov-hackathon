@@ -52,7 +52,7 @@ const T = {
          too_many_attempts:"محاولات كثيرة. ابدأ من جديد على حاسوبك.", too_many_requests:"محاولات كثيرة. انتظر قليلاً.", unavailable:"الخدمة مشغولة. حاول مرة أخرى."}}
 };
 const $ = id => document.getElementById(id);
-let L = localStorage.getItem("ge_lang") || ((navigator.language || "en").startsWith("ar") ? "ar" : "en");
+let L = localStorage.getItem("ge_lang") || "en";
 const token = location.pathname.split("/").filter(Boolean).pop();
 
 function paint(){ const t = T[L]; document.documentElement.lang = L; document.documentElement.dir = L === "ar" ? "rtl" : "ltr"; $("lang").value = L;

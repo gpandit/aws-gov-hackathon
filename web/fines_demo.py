@@ -77,7 +77,8 @@ def lookup(ref, eid):
     if row is None or (row["owner_eid"] and row["owner_eid"] != eid):
         return None
     return {"fine_id": row["fine_id"], "fine": row["amount"], "police_fees": bool(row["police_fees"]),
-            "issued_on": row["issued_on"], "location": row["location"]}
+            "issued_on": row["issued_on"], "location": row["location"],
+            "location_ar": PLACES_AR.get(row["location"], row["location"])}
 def breakdown(rec):
     items = [("fine", rec["fine"])]
     if rec["police_fees"]:
@@ -90,3 +91,36 @@ def record_payment(receipt, reference, fine_id, amount, eid, method, email):
         con.commit()
     finally:
         con.close()
+
+PLACES_AR = {
+    "Sheikh Zayed Road": "شارع الشيخ زايد", "Al Khail Road": "شارع الخيل", "Emirates Road (E611)": "شارع الإمارات (E611)", "Al Ittihad Road": "شارع الاتحاد",
+    "Jumeirah Beach Road": "شارع جميرا", "Sheikh Mohammed bin Zayed Road": "شارع الشيخ محمد بن زايد", "Al Garhoud Bridge": "جسر الغرهود",
+    "Business Bay Crossing": "جسر الخليج التجاري", "Al Qudra Road": "شارع القدرة", "Al Wasl Road": "شارع الوصل",
+    "Al Barsha": "البرشاء", "Deira": "ديرة", "Bur Dubai": "بر دبي", "Jumeirah Lakes Towers": "أبراج بحيرات جميرا", "Dubai Marina": "دبي مارينا",
+    "Downtown Dubai": "وسط مدينة دبي", "Al Karama": "الكرامة", "Business Bay": "الخليج التجاري", "Al Quoz": "القوز", "Mirdif": "مردف",
+    "Al Barsha toll gate": "بوابة سالك البرشاء", "Al Safa toll gate": "بوابة سالك الصفا", "Al Maktoum Bridge toll gate": "بوابة سالك جسر آل مكتوم",
+    "Airport Tunnel toll gate": "بوابة سالك نفق المطار", "Jebel Ali toll gate": "بوابة سالك جبل علي", "Al Mamzar North toll gate": "بوابة سالك الممزر الشمالي",
+    "Al Garhoud Bridge toll gate": "بوابة سالك جسر الغرهود",
+    "Burj Khalifa / Dubai Mall Metro": "مترو برج خليفة / دبي مول", "Union Metro": "مترو الاتحاد", "BurJuman Metro": "مترو برجمان",
+    "Mall of the Emirates Metro": "مترو مول الإمارات", "Dubai Marina Tram": "ترام دبي مارينا", "Al Ghubaiba Bus Station": "محطة حافلات الغبيبة",
+    "Gold Souk Bus Station": "محطة حافلات سوق الذهب", "Al Quoz Bus Station": "محطة حافلات القوز",
+    "Al Rigga, Deira": "الرقة، ديرة", "Jumeirah Beach": "شاطئ جميرا", "Al Qusais": "القصيص", "Dubai Creek Park": "حديقة خور دبي", "Al Warqa": "الورقاء",
+    "Satwa": "السطوة", "Dubai Silicon Oasis": "واحة دبي للسيليكون",
+    "GDRFA Dubai": "الإقامة وشؤون الأجانب، دبي", "ICP Al Awir": "الهيئة الاتحادية للهوية والجنسية، العوير", "ICP online service": "الخدمة الإلكترونية للهيئة الاتحادية للهوية والجنسية",
+    "MOHRE Dubai": "وزارة الموارد البشرية والتوطين، دبي", "Establishment inspection, Al Quoz": "تفتيش المنشآت، القوز",
+    "Establishment inspection, Deira": "تفتيش المنشآت، ديرة", "MOHRE online complaint": "شكوى إلكترونية لدى الوزارة",
+}
+# Names used in the confirmation email (the page has its own copy in use_cases.js).
+FINE_NAMES = {
+    "speeding": ("Speeding", "تجاوز السرعة"), "red-light": ("Jumping a red light", "تجاوز الإشارة الحمراء"),
+    "mobile-phone": ("Using a mobile phone while driving", "استخدام الهاتف أثناء القيادة"), "seatbelt": ("Seatbelt / child seat violation", "عدم ربط حزام الأمان / مقعد الطفل"),
+    "tailgating": ("Tailgating / unsafe following distance", "عدم ترك مسافة أمان"), "parking-unpaid": ("Parking: not paid or renewed", "المواقف: عدم الدفع أو التجديد"),
+    "parking-illegal": ("Parking: illegal parking", "المواقف: وقوف مخالف"), "parking-reserved": ("Parking: spot reserved for people of determination", "المواقف: موقف مخصص لأصحاب الهمم"),
+    "reckless": ("Reckless driving", "القيادة المتهورة"), "dui": ("Dangerous driving / DUI", "القيادة الخطرة / تحت تأثير المسكر"),
+    "salik": ("Salik toll: insufficient balance", "سالك: رصيد غير كافٍ"), "pt-food": ("Eating or drinking, or restricted cabin", "الأكل أو الشرب أو الجلوس في مقصورة مخصصة"),
+    "pt-ticket": ("No valid ticket / Nol card, or smoking", "عدم وجود تذكرة سارية أو التدخين"), "pt-sleep": ("Sleeping in prohibited areas", "النوم في الأماكن الممنوعة"),
+    "pt-damage": ("Damaging property or misusing emergency equipment", "إتلاف الممتلكات أو إساءة استخدام معدات الطوارئ"),
+    "hy-litter": ("Spitting or littering in public", "البصق أو رمي المخلفات في الأماكن العامة"), "hy-vehicle": ("Littering from a moving vehicle", "رمي المخلفات من مركبة متحركة"),
+    "hy-broad": ("Hygiene and municipal breaches", "مخالفات النظافة والبلدية"), "hy-noise": ("Noise, amplifiers, dirty or abandoned vehicles", "الضوضاء ومكبرات الصوت والمركبات المتسخة أو المهجورة"),
+    "visa": ("Visa, residency or immigration fine", "مخالفة التأشيرة أو الإقامة أو الهجرة"), "labor": ("Labor or business regulation fine", "مخالفة أنظمة العمل والأعمال"),
+}

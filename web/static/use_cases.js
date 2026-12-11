@@ -134,6 +134,10 @@ const USE_CASES = [
 // Events shown inside the Life Events hub. "ref" points at a full use case that already exists.
 // "programme" is the name of the government programme; kept in Latin script until the Arabic names are confirmed.
 const LIFE_EVENTS = [
+  // Agent-assisted: opens its own page instead of a detail panel ("href"); "badge" is the chip on the card.
+  { id: "moving-house", group: "family", icon: "📦", href: "/service/move", badge: { en: "AI agent", ar: "وكيل ذكي" },
+    en: { name: "Moving house", summary: "Placeholder: change your address and everything tied to it in one go.", bundle: [] },
+    ar: { name: "الانتقال إلى منزل جديد", summary: "نص تجريبي: غيّر عنوانك وكل ما يرتبط به دفعة واحدة.", bundle: [] } },
   { id: "address-change", group: "family", icon: "🏠", start: "/service/address-change", docs: ["National ID", "Lease contract"], fee: 20, days: 3,
     en: { name: "Address change", dept: "Civil Affairs",
           summary: "Placeholder: update your registered address. Do this before renewing a license or registration tied to the address.",

@@ -78,6 +78,19 @@
     body.open #scrim { display:block; position:fixed; inset:56px 0 0 0; background:#0006; z-index:20; }
     main { padding:16px; } .panel { padding:20px; } .panel h2 { font-size:23px; }
   }
+  #chatFab { position:fixed; z-index:30; bottom:20px; inset-inline-end:20px; width:58px; height:58px; border-radius:50%; border:0; background:var(--pri); color:#fff; font-size:26px; cursor:pointer; box-shadow:0 4px 14px #0004; }
+  #chatFab:hover { background:var(--dark); }
+  #chat { position:fixed; z-index:31; bottom:90px; inset-inline-end:20px; width:min(380px,calc(100vw - 24px)); height:min(540px,calc(100vh - 110px)); display:flex; flex-direction:column; background:#fff; border-radius:16px; box-shadow:0 8px 30px #0005; overflow:hidden; }
+  #chat[hidden] { display:none; }
+  #chat .ch { background:var(--pri); color:#fff; padding:12px 14px; font-weight:700; display:flex; justify-content:space-between; align-items:center; }
+  #chat .ch button { background:none; border:0; color:#fff; font-size:20px; cursor:pointer; }
+  #chatLog { flex:1; overflow-y:auto; padding:12px; background:#f4f7f7; display:flex; flex-direction:column; gap:8px; }
+  .msg { max-width:86%; padding:8px 12px; border-radius:12px; white-space:pre-wrap; word-break:break-word; background:#fff; box-shadow:0 1px 2px #0002; }
+  .msg.me { align-self:flex-end; background:var(--pri); color:#fff; } .msg.err { color:#b91c1c; } .msg.wait { color:#64748b; }
+  .msg a.go { display:inline-block; margin-top:8px; padding:7px 14px; border-radius:8px; background:#15803d; color:#fff; text-decoration:none; font-weight:700; }
+  #chatForm { display:flex; gap:8px; padding:10px; border-top:1px solid #e2e8f0; }
+  #chatIn { flex:1; padding:10px 12px; font:inherit; border:2px solid #94a3b8; border-radius:10px; min-width:0; } #chatIn:focus { border-color:var(--pri); outline:none; }
+  #chatForm button { padding:0 16px; border:0; border-radius:10px; background:#15803d; color:#fff; font:700 15px "Dubai",system-ui,sans-serif; cursor:pointer; } #chatForm button:disabled { opacity:.6; }
   @media (prefers-reduced-motion: reduce) { nav { transition:none; } }
 </style>
 </head>
@@ -103,6 +116,12 @@
   <main id="content" tabindex="-1"></main>
 </div>
 
+<button id="chatFab" type="button" aria-controls="chat" aria-expanded="false">💬</button>
+<section id="chat" aria-label="GovEase assistant" hidden>
+  <div class="ch"><span id="chatT"></span><button id="chatX" type="button">×</button></div>
+  <div id="chatLog" role="log" aria-live="polite"></div>
+  <form id="chatForm"><input id="chatIn" type="text" maxlength="1000" autocomplete="off"><button id="chatSend" type="submit"></button></form>
+</section>
 <script src="/static/use_cases.js"></script>
 <script>
 const T = {
@@ -165,9 +184,10 @@ function renderHub(u){
     const grid = el("div", null, "cards");
     LIFE_EVENTS.filter(e => e.group === g.id).forEach(e => {
       const target = e.ref ? USE_CASES.find(x => x.id === e.ref) : null, d = target ? target[L] : e[L];
-      const a = el("a", null, "evt"); a.href = "#" + (e.ref ? encodeURIComponent(e.ref) : u.id + "/" + e.id);
+      const a = el("a", null, "evt"); a.href = e.href ? e.href : "#" + (e.ref ? encodeURIComponent(e.ref) : u.id + "/" + e.id);
       a.append(el("span", e.ref ? target.icon : e.icon, "e-i"), el("b", d.name));
       if (e.programme) a.append(el("span", e.programme, "chip"));
+      if (e.badge) a.append(el("span", e.badge[L], "chip"));
       grid.append(a);
     });
     p.append(grid);
@@ -244,8 +264,35 @@ function applyLang(){
   const t = T[L]; document.documentElement.lang = L; document.documentElement.dir = L === "ar" ? "rtl" : "ltr"; document.title = t.brand;
   $("brand").textContent = t.brand; $("homeLink").title = $("homeLink").ariaLabel = t.home; $("out").textContent = t.out; $("profileLink").textContent = t.profile; $("langLabel").textContent = t.langL;
   $("avatar").title = $("avatar").ariaLabel = t.acct; $("burger").ariaLabel = t.menu; $("lang").value = L;
-  showVerified(); renderMenu(); renderContent();
+  showVerified(); renderMenu(); renderContent(); chatPaint(); $("chatLog").firstChild && ($("chatLog").firstChild.textContent = CT[L].hi);
 }
+
+// ---- GovEase agent chat
+const CT = { en:{moving:"Taking you to the page where you can add your documents…", t:"GovEase assistant", hi:"Hi! Tell me what you need, for example “I moved to a new home”. I can guide you to the right service and complete it with you.", ph:"Type your message…", send:"Send", wait:"Thinking…", fail:"The assistant is not available right now. Please try again.", open:"Open assistant", close:"Close", go:{"address-change":"Start address change","id-renewal":"Start ID renewal","fines":"Pay a fine"}},
+  ar:{moving:"سننقلك إلى الصفحة التي يمكنك فيها إضافة مستنداتك…", t:"مساعد GovEase", hi:"مرحباً! أخبرني بما تحتاجه، مثلاً «انتقلت إلى منزل جديد». يمكنني توجيهك إلى الخدمة المناسبة وإتمامها معك.", ph:"اكتب رسالتك…", send:"إرسال", wait:"جارٍ التفكير…", fail:"المساعد غير متاح الآن. حاول مرة أخرى.", open:"فتح المساعد", close:"إغلاق", go:{"address-change":"ابدأ تغيير العنوان","id-renewal":"ابدأ تجديد الهوية","fines":"دفع مخالفة"}} };
+let CHAT_SID = sessionStorage.getItem("ge_chat_sid") || (crypto.randomUUID() + "-govease-chat"); sessionStorage.setItem("ge_chat_sid", CHAT_SID);
+function chatPaint(){ const c = CT[L]; $("chatT").textContent = c.t; $("chatIn").placeholder = c.ph; $("chatSend").textContent = c.send; $("chatFab").ariaLabel = c.open; $("chatX").ariaLabel = c.close; if (!$("chatLog").children.length) addMsg(c.hi); }
+function addMsg(text, cls){ const m = el("div", text, "msg " + (cls || "")); $("chatLog").append(m); $("chatLog").scrollTop = 1e9; return m; }
+async function loadChatHistory(){
+  try { const r = await fetch("/api/assist/history"); if (!r.ok) return; const j = await r.json();
+    if (j.history && j.history.length) { $("chatLog").replaceChildren(); j.history.forEach(h => addMsg(h.text, h.role === "user" ? "me" : "")); } } catch (e) {}
+}
+function chatToggle(open){ $("chat").hidden = !open; $("chatFab").setAttribute("aria-expanded", open); if (open) $("chatIn").focus(); }
+$("chatFab").onclick = () => chatToggle($("chat").hidden); $("chatX").onclick = () => chatToggle(false);
+$("chatForm").onsubmit = async e => {
+  e.preventDefault(); const text = $("chatIn").value.trim(); if (!text) return;
+  $("chatIn").value = ""; $("chatSend").disabled = true; addMsg(text, "me"); const w = addMsg(CT[L].wait, "wait");
+  try {
+    const r = await fetch("/api/assist", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ message:text, language:L }) });
+    if (r.status === 401) return location.href = "/login";
+    const j = await r.json(); w.remove();
+    if (!r.ok) return addMsg(j.error || CT[L].fail, "err");
+    const m = addMsg(typeof j.reply === "string" ? j.reply : JSON.stringify(j.reply));
+    (j.links || []).forEach(l => { const a = el("a", l.label || CT[L].go[l.id] || l.id, "go"); a.href = l.url; m.append(document.createElement("br"), a); });
+    if (j.handoff) { addMsg(CT[L].moving, "wait"); setTimeout(() => { location.href = j.handoff.url; }, 1600); }   // a file is needed: the chat continues on the main page
+  } catch { w.remove(); addMsg(CT[L].fail, "err"); }
+  $("chatSend").disabled = false; $("chatIn").focus();
+};
 function setOpen(open){ document.body.classList.toggle("open", open); $("burger").setAttribute("aria-expanded", open); }
 function toggleAccount(open){ $("menu").hidden = !open; $("avatar").setAttribute("aria-expanded", open); }
 
@@ -263,7 +310,7 @@ $("out").onclick = async () => { await fetch("/api/auth/logout", {method:"POST"}
   ME = await me.json();
   $("initials").textContent = ((ME.first_name[0] || "") + (ME.last_name[0] || "")).toUpperCase();
   $("fullName").textContent = ME.first_name + " " + ME.last_name; $("mail").textContent = ME.email;
-  applyLang();
+  applyLang(); loadChatHistory();
 })();
 </script>
 </body>

@@ -140,6 +140,8 @@ const $ = id => document.getElementById(id);
 let L = localStorage.getItem("ge_lang") || "en", lastResult = null;
 const fineId = new URLSearchParams(location.search).get("fine");
 const FINE = (USE_CASES.find(u => u.id === "fines-payment").fineGroups.flatMap(g => g.fines)).find(f => f.id === fineId);
+const dateOf = iso => new Date(iso + "T00:00:00").toLocaleDateString(L === "ar" ? "ar-AE" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
+const placeOf = j => L === "ar" ? j.location_ar : j.location;
 const cell = (text) => { const td = document.createElement("td"); td.textContent = text; return td; };
 function paint(){
   const t = T[L]; document.documentElement.lang = L; document.documentElement.dir = L === "ar" ? "rtl" : "ltr"; document.title = t.title;
@@ -154,7 +156,7 @@ function showResult(j){
   const t = T[L]; lastResult = j; $("tb").replaceChildren();
   j.items.forEach(i => { const tr = document.createElement("tr"); tr.append(cell(t.items[i.type] || i.type), cell(t.cur + " " + i.amount.toLocaleString("en-US"))); $("tb").append(tr); });
   const tot = document.createElement("tr"); tot.className = "tot"; tot.append(cell(t.total), cell(t.cur + " " + j.total.toLocaleString("en-US"))); $("tb").append(tot);
-  $("meta").textContent = t.issued + " " + j.issued_on + " · " + j.location;
+  $("meta").textContent = t.issued + " " + dateOf(j.issued_on) + " · " + placeOf(j);
   $("result").hidden = false;
 }
 $("ref").addEventListener("input", () => { $("ref").value = $("ref").value.replace(/\D/g, "").slice(-4); });  // digits only: a pasted "SPD-1001" becomes 1001
@@ -162,7 +164,7 @@ document.querySelectorAll("input[name=payer]").forEach(r => r.onchange = () => {
 $("f").onsubmit = async e => {
   e.preventDefault(); const t = T[L]; $("err").textContent = ""; $("result").hidden = true; lastResult = null; $("payMsg").textContent = "";
   $("go").disabled = true; $("go").textContent = t.finding;
-  const payer = document.querySelector("input[name=payer]:checked").value, body = { fine_id: fineId, reference: FINE.ref.prefix + "-" + $("ref").value, payer };
+  const payer = document.querySelector("input[name=payer]:checked").value, body = { lang: L, fine_id: fineId, reference: FINE.ref.prefix + "-" + $("ref").value, payer };
   if (payer === "other") body.emirates_id = $("eid").value;
   let res, j = {};
   try { res = await fetch("/api/fines/lookup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); j = await res.json().catch(() => ({})); }
@@ -184,7 +186,7 @@ function dlgText(){
     $("vEid").textContent = lastBody.payer === "other" ? fmtEid(lastBody.emirates_id) : (j.emirates_id || t.acct);
     $("vRef").textContent = j.reference; $("vAmt").textContent = t.cur + " " + j.total.toLocaleString("en-US");
     const why = $("vWhy"); why.replaceChildren(f ? f.n[L] : j.fine_id);
-    const extra = [f && f.d[L], j.location + " · " + j.issued_on].filter(Boolean);
+    const extra = [f && f.d[L], placeOf(j) + " · " + dateOf(j.issued_on)].filter(Boolean);
     extra.forEach(x => { const sm = document.createElement("small"); sm.textContent = x; why.append(sm); });
   }
   if (receipt) {
@@ -198,7 +200,7 @@ $("dClose").onclick = () => $("dlg").close();
 document.querySelectorAll(".pm").forEach(b => b.onclick = async () => {
   const t = T[L]; $("dErr").textContent = ""; document.querySelectorAll(".pm").forEach(x => x.disabled = true); b.textContent = t.paying;
   let res, j = {};
-  try { res = await fetch("/api/fines/pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...lastBody, method: b.dataset.m }) }); j = await res.json().catch(() => ({})); }
+  try { res = await fetch("/api/fines/pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...lastBody, lang: L, method: b.dataset.m }) }); j = await res.json().catch(() => ({})); }
   catch (_) { res = { ok: false }; }
   if (res.status === 401) return location.href = "/login";
   dlgText(); document.querySelectorAll(".pm").forEach(x => x.disabled = false);
