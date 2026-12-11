@@ -27,7 +27,7 @@
   .brand { display:flex; align-items:center; gap:12px; text-decoration:none; flex:none; }
   .brand img { width:52px; height:52px; }
   .brand span { display:block; line-height:1.1; } .brand b { font-weight:700; font-size:17px; } .brand small { display:block; font-weight:300; font-size:12px; letter-spacing:.04em; opacity:.9; }
-  .links { display:flex; gap:22px; flex:1; justify-content:center; margin:0; padding:0; list-style:none; }
+  .links { display:flex; gap:16px; flex:1; justify-content:center; margin:0; padding:0; list-style:none; }
   .links a { white-space:nowrap; text-decoration:none; font-weight:500; font-size:15px; padding:6px 0; border-bottom:2px solid transparent; }
   .links a:hover, .links a[aria-current] { border-bottom-color:#fff; }
   .tools { display:flex; align-items:center; gap:14px; flex:none; }
@@ -70,8 +70,8 @@
   footer a { color:var(--teal); }
 
   /* ---------- small screens ---------- */
-  @media (max-width:1280px) { .mini-search { display:none; } }
-  @media (max-width:1200px) {
+  @media (max-width:1640px) { .mini-search { display:none; } .brand small { display:none; } }
+  @media (max-width:1320px) {
     .links { position:absolute; top:84px; inset-inline:12px; z-index:9; flex-direction:column; gap:0; background:#003735f2; border-radius:12px; padding:8px; display:none; }
     .links.open { display:flex; } .links a { display:block; padding:12px 14px; border:0; }
     #burger { display:inline-flex; font-size:24px; }
@@ -198,7 +198,8 @@ function search(q){
   q = q.trim().toLowerCase(); if (!q) return;
   const hit = USE_CASES.find(u => [u.en.name, u.ar.name, u.id, u.en.dept].some(s => s.toLowerCase().includes(q)) ||
     q.split(/\s+/).some(w => w.length > 2 && u.en.name.toLowerCase().includes(w)));
-  if (hit) location.href = (signedIn ? "/app#" : "/login#") + encodeURIComponent(hit.id);
+  const ev = !hit && LIFE_EVENTS.find(e => !e.ref && [e.en.name, e.ar.name, e.id, e.programme || ""].some(s => s.toLowerCase().includes(q)));
+  if (hit || ev) location.href = (signedIn ? "/app#" : "/login#") + (hit ? encodeURIComponent(hit.id) : "life-events/" + ev.id);
   else $("hint").textContent = T[L].none;
 }
 $("bigForm").onsubmit = e => { e.preventDefault(); $("hint").textContent = ""; search($("bigQ").value); };

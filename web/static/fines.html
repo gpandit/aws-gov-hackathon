@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pay a fine</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family:"Dubai"; font-weight:400; src:url(/static/fonts/DubaiRegular.woff2) format("woff2"); font-display:swap; }
+  @font-face { font-family:"Dubai"; font-weight:500; src:url(/static/fonts/DubaiMedium.woff2) format("woff2"); font-display:swap; }
+  @font-face { font-family:"Dubai"; font-weight:700; src:url(/static/fonts/DubaiBold.woff2) format("woff2"); font-display:swap; }
+  :root { --pri:#006A67; --dark:#003735; --bg:#f4f7f7; --green:#15803d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:400 16px/1.6 "Dubai", system-ui, sans-serif; background:var(--bg); color:#1b1f23; }
+  [hidden] { display:none !important; }
+  :focus-visible { outline:3px solid #fbbf24; outline-offset:2px; border-radius:6px; }
+  header { height:56px; background:var(--pri); color:#fff; padding:0 16px; display:flex; align-items:center; gap:12px; }
+  .home { display:flex; align-items:center; gap:10px; color:#fff; text-decoration:none; flex:1; min-width:0; font-weight:700; }
+  .home img { width:34px; height:34px; } .home span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header select { font:inherit; padding:4px 8px; border-radius:6px; border:0; }
+  main { max-width:640px; margin:0 auto; padding:24px 16px 48px; }
+  .crumb { color:var(--pri); text-decoration:none; font-weight:500; } .crumb:hover { text-decoration:underline; }
+  h1 { margin:8px 0 4px; font-size:28px; color:var(--dark); } .sub { margin:0 0 18px; color:#475569; }
+  .card { background:#fff; border-radius:14px; padding:24px; box-shadow:0 1px 4px #0002; margin-bottom:16px; }
+  .chosen { display:flex; justify-content:space-between; gap:16px; padding:12px 14px; background:#f0fdf4; border:2px solid var(--green); border-radius:10px; margin-bottom:8px; }
+  .chosen b { color:var(--dark); } .chosen span:last-child { font-weight:700; white-space:nowrap; }
+  .field { margin-top:18px; } label, legend { display:block; font-weight:600; font-size:14px; margin-bottom:4px; padding:0; }
+  fieldset { border:0; margin:18px 0 0; padding:0; } .opt { display:flex; align-items:center; gap:8px; font-weight:400; font-size:16px; margin:6px 0; cursor:pointer; }
+  input[type=text] { width:100%; padding:11px 12px; font:inherit; border:2px solid #94a3b8; border-radius:8px; direction:ltr; text-align:start; }
+  input[type=text]:focus { border-color:var(--pri); outline:none; }
+  .refrow { display:flex; max-width:260px; } .refrow input { border-start-start-radius:0; border-end-start-radius:0; letter-spacing:.08em; font-weight:600; }
+  .pfx { display:flex; align-items:center; padding:0 12px; background:#e2e8f0; color:#334155; font-weight:700; border:2px solid #94a3b8; border-inline-end:0; border-radius:8px 0 0 8px; user-select:none; }
+  .meta { margin:0 0 10px; color:#475569; font-size:14px; }
+  .eg { font-size:13px; color:#64748b; margin-top:2px; }
+  .btn { margin-top:22px; padding:13px 34px; border:0; border-radius:10px; background:var(--green); color:#fff; font:700 17px "Dubai",system-ui,sans-serif; cursor:pointer; }
+  .btn:hover { background:#166534; } .btn:disabled { opacity:.6; cursor:default; }
+  .err { margin-top:14px; color:#b91c1c; font-weight:500; }
+  .res table { width:100%; border-collapse:collapse; } .res td { padding:4px 0; } .res td:last-child { text-align:end; white-space:nowrap; }
+  .res .tot td { border-top:1px solid #cbd5e1; padding-top:10px; font-weight:700; font-size:22px; color:var(--dark); }
+  dialog { width:min(480px,94vw); border:0; border-radius:16px; padding:0; box-shadow:0 10px 40px #0006; }
+  dialog::backdrop { background:#0007; }
+  .dlg { padding:24px; } .dlg h2 { margin:0 0 12px; font-size:22px; color:var(--dark); }
+  dl { margin:0 0 16px; } dl div { display:flex; justify-content:space-between; gap:16px; padding:8px 0; border-bottom:1px solid #e2e8f0; }
+  dt { color:#64748b; flex:none; } dd { margin:0; font-weight:600; text-align:end; word-break:break-word; } dd small { display:block; font-weight:400; color:#64748b; }
+  dd.big { font-size:22px; color:var(--dark); } .num { direction:ltr; unicode-bidi:isolate; }
+  .pm { display:block; width:100%; margin-top:10px; padding:14px; border-radius:10px; border:2px solid #cbd5e1; background:#fff; font:700 16px "Dubai",system-ui,sans-serif; cursor:pointer; color:#1b1f23; }
+  .pm:hover { border-color:var(--pri); } .pm.apple { background:#000; color:#fff; border-color:#000; } .pm:disabled { opacity:.6; cursor:default; }
+  .link { background:none; border:0; color:var(--pri); font:inherit; font-weight:500; cursor:pointer; margin-top:14px; padding:6px 0; text-decoration:underline; }
+  .done { text-align:center; } .done .tick { font-size:56px; color:var(--green); line-height:1.1; }
+  .msg { margin-top:12px; color:#475569; font-weight:500; min-height:1.6em; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="/"><img src="/static/logo.svg" alt=""><span id="brand"></span></a>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option></select>
+</header>
+<main>
+  <a class="crumb" id="back" href="/app#fines-payment"></a>
+  <h1 id="title"></h1><p class="sub" id="sub"></p>
+  <section class="card" id="formCard">
+    <div class="chosen"><span><b id="fname"></b></span><span id="famt"></span></div>
+    <form id="f" novalidate>
+      <div class="field"><label for="ref" id="refL"></label>
+        <div class="refrow" dir="ltr"><span class="pfx" id="pfx" aria-hidden="true"></span><input id="ref" type="text" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*" required></div>
+        <div class="eg" id="eg"></div></div>
+      <fieldset><legend id="payerL"></legend>
+        <label class="opt"><input type="radio" name="payer" value="self" checked><span id="pSelf"></span></label>
+        <label class="opt"><input type="radio" name="payer" value="other"><span id="pOther"></span></label>
+      </fieldset>
+      <div class="field" id="eidBox" hidden><label for="eid" id="eidL"></label>
+        <input id="eid" type="text" inputmode="numeric" autocomplete="off" maxlength="18" placeholder="784-YYYY-NNNNNNN-N" dir="ltr"></div>
+      <button class="btn" id="go" type="submit"></button>
+      <div class="err" id="err" role="alert"></div>
+    </form>
+  </section>
+  <section class="card res" id="result" role="status" hidden>
+    <h2 id="resT" style="margin:0 0 10px;font-size:20px;color:var(--dark)"></h2>
+    <p class="meta" id="meta"></p>
+    <table id="tb"></table>
+    <button class="btn" id="pay" type="button"></button>
+    <div class="msg" id="payMsg"></div>
+  </section>
+</main>
+<dialog id="dlg" aria-labelledby="dTitle">
+  <div class="dlg" id="dReview">
+    <h2 id="dTitle"></h2><p class="sub" id="dSub"></p>
+    <dl>
+      <div><dt id="kEid"></dt><dd class="num" id="vEid"></dd></div>
+      <div><dt id="kRef"></dt><dd class="num" id="vRef"></dd></div>
+      <div><dt id="kWhy"></dt><dd id="vWhy"></dd></div>
+      <div><dt id="kAmt"></dt><dd class="big" id="vAmt"></dd></div>
+    </dl>
+    <strong id="payWith"></strong>
+    <button class="pm apple" type="button" data-m="apple_pay"></button>
+    <button class="pm" type="button" data-m="google_pay"></button>
+    <button class="pm" type="button" data-m="card"></button>
+    <div class="err" id="dErr" role="alert"></div>
+    <button class="link" id="dCancel" type="button"></button>
+  </div>
+  <div class="dlg done" id="dDone" role="status" hidden>
+    <div class="tick" aria-hidden="true">✔</div>
+    <h2 id="okT"></h2>
+    <dl>
+      <div><dt id="kRcpt"></dt><dd class="num" id="vRcpt"></dd></div>
+      <div><dt id="kAmt2"></dt><dd id="vAmt2"></dd></div>
+      <div><dt id="kMeth"></dt><dd id="vMeth"></dd></div>
+    </dl>
+    <p id="mailNote"></p>
+    <button class="btn" id="dClose" type="button"></button>
+  </div>
+</dialog>
+<script src="/static/use_cases.js"></script>
+<script>
+const T = {
+  en: { brand:"Dubai Support Portal", back:"‹ Back to Fines Payment", title:"Pay a fine", sub:"Enter the details of your fine. We match them to the Emirates ID before showing the amount.",
+        payer:"Who is paying this fine?", pSelf:"I am paying for myself", pOther:"I am paying on behalf of someone else",
+        eidL:"Emirates ID number of the person the fine belongs to", eg:"Example: ", find:"Find my fine", finding:"Looking up…", resT:"Your fine", total:"Amount to pay", cur:"AED",
+        pay:"Pay now", reviewT:"Confirm your payment", reviewSub:"Check these details before you pay.", issued:"Issued on", kEid:"Emirates ID", kRef:"Reference number", kWhy:"Reason for the fine", kAmt:"Amount",
+        payWith:"Choose how to pay", cancel:"Cancel", okT:"Payment successful", kRcpt:"Receipt number", kMeth:"Paid with", close:"Done", acct:"Your signed-in account",
+        methods:{ apple_pay:"Apple Pay", google_pay:"Google Pay", card:"Credit / debit card" }, paying:"Processing…",
+        mail:{ sent:"A confirmation email was sent to ", outbox:"Email is not set up on this demo server, so the confirmation for % was saved to the server outbox instead.", failed:"We could not send the confirmation email to %. Keep your receipt number." }, unknown:"We could not find that fine type. Go back and choose a fine.",
+        items:{ fine:"Fine", knowledge_fee:"Knowledge fee", innovation_fee:"Innovation fee" },
+        err:{ declined:"Payment declined. This payment could not be completed and you have not been charged.", not_found:"We could not find a fine that matches this reference number and Emirates ID.", invalid_id:"Enter a valid Emirates ID number.",
+              invalid_input:"Enter a valid reference number.", no_saved_id:"No Emirates ID is saved on your account. Add it in your profile, or choose “on behalf of someone else”.",
+              too_many_requests:"Too many attempts. Try again in a few minutes.", unavailable:"Something went wrong. Try again." } },
+  ar: { brand:"بوابة دبي للدعم", back:"‹ العودة إلى دفع المخالفات", title:"دفع مخالفة", sub:"أدخل بيانات مخالفتك. نطابقها مع رقم الهوية الإماراتية قبل عرض المبلغ.",
+        payer:"من سيدفع هذه المخالفة؟", pSelf:"أدفع عن نفسي", pOther:"أدفع نيابة عن شخص آخر",
+        eidL:"رقم الهوية الإماراتية لصاحب المخالفة", eg:"مثال: ", find:"ابحث عن مخالفتي", finding:"جارٍ البحث…", resT:"مخالفتك", total:"المبلغ المستحق", cur:"درهم",
+        pay:"ادفع الآن", reviewT:"تأكيد الدفع", reviewSub:"راجع هذه البيانات قبل الدفع.", issued:"تاريخ الإصدار", kEid:"الهوية الإماراتية", kRef:"رقم المرجع", kWhy:"سبب المخالفة", kAmt:"المبلغ",
+        payWith:"اختر طريقة الدفع", cancel:"إلغاء", okT:"تمت عملية الدفع بنجاح", kRcpt:"رقم الإيصال", kMeth:"طريقة الدفع", close:"تم", acct:"حسابك المسجّل",
+        methods:{ apple_pay:"Apple Pay", google_pay:"Google Pay", card:"بطاقة ائتمان / خصم" }, paying:"جارٍ المعالجة…",
+        mail:{ sent:"تم إرسال رسالة تأكيد إلى ", outbox:"البريد غير مفعّل على خادم العرض، لذا حُفظت رسالة التأكيد الخاصة بـ % في صندوق الصادر على الخادم.", failed:"تعذر إرسال رسالة التأكيد إلى %. احتفظ برقم الإيصال." }, unknown:"لم نجد نوع المخالفة. ارجع واختر مخالفة.",
+        items:{ fine:"المخالفة", knowledge_fee:"رسم المعرفة", innovation_fee:"رسم الابتكار" },
+        err:{ declined:"تم رفض الدفع. تعذر إتمام هذه العملية ولم يتم خصم أي مبلغ منك.", not_found:"لم نجد مخالفة تطابق رقم المرجع ورقم الهوية الإماراتية هذين.", invalid_id:"أدخل رقم هوية إماراتية صحيحاً.",
+              invalid_input:"أدخل رقم مرجع صحيحاً.", no_saved_id:"لا توجد هوية إماراتية محفوظة في حسابك. أضفها في ملفك الشخصي، أو اختر «نيابة عن شخص آخر».",
+              too_many_requests:"محاولات كثيرة. حاول بعد بضع دقائق.", unavailable:"حدث خطأ. حاول مرة أخرى." } }
+};
+const $ = id => document.getElementById(id);
+let L = localStorage.getItem("ge_lang") || "en", lastResult = null;
+const fineId = new URLSearchParams(location.search).get("fine");
+const FINE = (USE_CASES.find(u => u.id === "fines-payment").fineGroups.flatMap(g => g.fines)).find(f => f.id === fineId);
+const cell = (text) => { const td = document.createElement("td"); td.textContent = text; return td; };
+function paint(){
+  const t = T[L]; document.documentElement.lang = L; document.documentElement.dir = L === "ar" ? "rtl" : "ltr"; document.title = t.title;
+  $("lang").value = L; $("brand").textContent = t.brand; $("back").textContent = t.back; $("title").textContent = t.title; $("sub").textContent = t.sub;
+  $("payerL").textContent = t.payer; $("pSelf").textContent = t.pSelf; $("pOther").textContent = t.pOther; $("eidL").textContent = t.eidL;
+  $("go").textContent = t.find; $("resT").textContent = t.resT; $("pay").textContent = t.pay;
+  if (FINE) { $("fname").textContent = FINE.n[L]; $("famt").textContent = FINE.a[L]; $("refL").textContent = FINE.ref[L]; $("eg").textContent = t.eg + FINE.ref.ex; $("pfx").textContent = FINE.ref.prefix + "-"; }
+  else { $("formCard").hidden = true; $("err").textContent = ""; $("sub").textContent = t.unknown; }
+  if (lastResult) showResult(lastResult);
+}
+function showResult(j){
+  const t = T[L]; lastResult = j; $("tb").replaceChildren();
+  j.items.forEach(i => { const tr = document.createElement("tr"); tr.append(cell(t.items[i.type] || i.type), cell(t.cur + " " + i.amount.toLocaleString("en-US"))); $("tb").append(tr); });
+  const tot = document.createElement("tr"); tot.className = "tot"; tot.append(cell(t.total), cell(t.cur + " " + j.total.toLocaleString("en-US"))); $("tb").append(tot);
+  $("meta").textContent = t.issued + " " + j.issued_on + " · " + j.location;
+  $("result").hidden = false;
+}
+$("ref").addEventListener("input", () => { $("ref").value = $("ref").value.replace(/\D/g, "").slice(-4); });  // digits only: a pasted "SPD-1001" becomes 1001
+document.querySelectorAll("input[name=payer]").forEach(r => r.onchange = () => { $("eidBox").hidden = document.querySelector("input[name=payer]:checked").value !== "other"; });
+$("f").onsubmit = async e => {
+  e.preventDefault(); const t = T[L]; $("err").textContent = ""; $("result").hidden = true; lastResult = null; $("payMsg").textContent = "";
+  $("go").disabled = true; $("go").textContent = t.finding;
+  const payer = document.querySelector("input[name=payer]:checked").value, body = { fine_id: fineId, reference: FINE.ref.prefix + "-" + $("ref").value, payer };
+  if (payer === "other") body.emirates_id = $("eid").value;
+  let res, j = {};
+  try { res = await fetch("/api/fines/lookup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); j = await res.json().catch(() => ({})); }
+  catch (_) { res = { ok: false }; }
+  $("go").disabled = false; $("go").textContent = t.find;
+  if (res.status === 401) return location.href = "/login";
+  if (!res.ok) return $("err").textContent = t.err[j.error] || t.err.unavailable;
+  lastBody = body; showResult(j); $("result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+};
+const fmtEid = d => { d = String(d).replace(/\D/g, ""); return d.length === 15 ? d.slice(0,3) + "-" + d.slice(3,7) + "-" + d.slice(7,14) + "-" + d[14] : d; };
+const allFines = () => USE_CASES.find(u => u.id === "fines-payment").fineGroups.flatMap(g => g.fines);
+let lastBody = null, receipt = null;
+function dlgText(){
+  const t = T[L], j = lastResult, f = j && allFines().find(x => x.id === j.fine_id);
+  $("dTitle").textContent = t.reviewT; $("dSub").textContent = t.reviewSub; $("kEid").textContent = t.kEid; $("kRef").textContent = t.kRef; $("kWhy").textContent = t.kWhy; $("kAmt").textContent = t.kAmt;
+  $("payWith").textContent = t.payWith; $("dCancel").textContent = t.cancel; $("okT").textContent = t.okT; $("kRcpt").textContent = t.kRcpt; $("kAmt2").textContent = t.kAmt; $("kMeth").textContent = t.kMeth; $("dClose").textContent = t.close;
+  document.querySelectorAll(".pm").forEach(b => b.textContent = t.methods[b.dataset.m]);
+  if (j) {
+    $("vEid").textContent = lastBody.payer === "other" ? fmtEid(lastBody.emirates_id) : (j.emirates_id || t.acct);
+    $("vRef").textContent = j.reference; $("vAmt").textContent = t.cur + " " + j.total.toLocaleString("en-US");
+    const why = $("vWhy"); why.replaceChildren(f ? f.n[L] : j.fine_id);
+    const extra = [f && f.d[L], j.location + " · " + j.issued_on].filter(Boolean);
+    extra.forEach(x => { const sm = document.createElement("small"); sm.textContent = x; why.append(sm); });
+  }
+  if (receipt) {
+    $("vRcpt").textContent = receipt.receipt; $("vAmt2").textContent = t.cur + " " + receipt.total.toLocaleString("en-US"); $("vMeth").textContent = t.methods[receipt.method];
+    $("mailNote").textContent = receipt.email_status === "sent" ? t.mail.sent + receipt.email : t.mail[receipt.email_status].replace("%", receipt.email);
+  }
+}
+$("pay").onclick = () => { receipt = null; $("dErr").textContent = ""; $("dReview").hidden = false; $("dDone").hidden = true; document.querySelectorAll(".pm").forEach(b => b.disabled = false); dlgText(); $("dlg").showModal(); };
+$("dCancel").onclick = () => $("dlg").close();
+$("dClose").onclick = () => $("dlg").close();
+document.querySelectorAll(".pm").forEach(b => b.onclick = async () => {
+  const t = T[L]; $("dErr").textContent = ""; document.querySelectorAll(".pm").forEach(x => x.disabled = true); b.textContent = t.paying;
+  let res, j = {};
+  try { res = await fetch("/api/fines/pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...lastBody, method: b.dataset.m }) }); j = await res.json().catch(() => ({})); }
+  catch (_) { res = { ok: false }; }
+  if (res.status === 401) return location.href = "/login";
+  dlgText(); document.querySelectorAll(".pm").forEach(x => x.disabled = false);
+  if (!res.ok) return $("dErr").textContent = t.err[j.error] || t.err.unavailable;
+  receipt = j; dlgText(); $("dReview").hidden = true; $("dDone").hidden = false;
+});
+$("lang").onchange = e => { L = e.target.value; localStorage.setItem("ge_lang", L); paint(); if ($("dlg").open) dlgText(); };
+paint();
+</script>
+</body>
+</html>

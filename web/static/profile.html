@@ -23,6 +23,7 @@
   .badge { display:inline-block; padding:1px 10px; border-radius:99px; font-size:13px; background:#dcfce7; color:#166534; } .badge.no { background:#fef3c7; color:#92400e; }
   .btn { display:inline-block; padding:10px 20px; border-radius:10px; background:var(--pri); color:#fff; text-decoration:none; font:inherit; font-weight:700; border:0; cursor:pointer; }
   button.danger { background:#fff; color:#b91c1c; border:2px solid #b91c1c; } button.danger:hover { background:#fef2f2; }
+  .map { width:100%; height:260px; border:0; border-radius:10px; background:#e2e8f0; margin-top:12px; }
   .note { color:#64748b; font-size:14px; } .msg { margin-top:8px; font-weight:500; min-height:1.4em; }
 </style>
 </head>
@@ -41,15 +42,21 @@
     <p><a class="btn" id="addId" href="/service/id-renewal" hidden></a> <button class="danger btn" id="delId" type="button" hidden></button></p>
     <div class="msg" id="msg" role="status"></div>
   </section>
+  <section class="card"><h2 id="hAd"></h2>
+    <dl id="adl"></dl>
+    <iframe class="map" id="map" title="Google Maps" loading="lazy" referrerpolicy="no-referrer" hidden></iframe>
+    <p class="note" id="adNote"></p>
+    <p><a class="btn" id="chAd" href="/service/address-change"></a></p>
+  </section>
 </main>
 <script>
 const T = {
-  en:{brand:"Dubai Support Portal", back:"← My services", title:"My profile", hAcc:"Account", hId:"Emirates ID details",
+  en:{brand:"Dubai Support Portal", back:"← My services", title:"My profile", hAcc:"Account", hId:"Emirates ID details", hAd:"Address", adNone:"No address saved yet.", adAdd:"Add my address", adCh:"Change my address", adLine:"Address", adArea:"Area", adEm:"Emirate", adSaved:"Saved on", ems:["Abu Dhabi","Dubai","Sharjah","Ajman","Umm Al Quwain","Ras Al Khaimah","Fujairah"],
       first:"First name", last:"Last name", email:"Email", status:"Status", active:"Active", verified:"Email verified", unver:"Email not verified",
       f:{id_number:"ID number", id_full_name:"Name on ID", date_of_birth:"Date of birth", nationality:"Nationality", sex:"Sex", issue_date:"Issue date", expiry_date:"Expiry date", saved:"Saved on"},
       none:"No ID details saved yet.", add:"Read my ID", del:"Remove my ID details", confirmDel:"Remove the ID details saved in your account?", deleted:"Your ID details were removed.",
       note:"The ID number is shown partly hidden. Only you can see these details when signed in."},
-  ar:{brand:"بوابة دبي للدعم", back:"→ خدماتي", title:"ملفي الشخصي", hAcc:"الحساب", hId:"بيانات الهوية الإماراتية",
+  ar:{brand:"بوابة دبي للدعم", back:"→ خدماتي", title:"ملفي الشخصي", hAcc:"الحساب", hId:"بيانات الهوية الإماراتية", hAd:"العنوان", adNone:"لا يوجد عنوان محفوظ بعد.", adAdd:"إضافة عنواني", adCh:"تغيير عنواني", adLine:"العنوان", adArea:"المنطقة", adEm:"الإمارة", adSaved:"تاريخ الحفظ", ems:["أبوظبي","دبي","الشارقة","عجمان","أم القيوين","رأس الخيمة","الفجيرة"],
       first:"الاسم الأول", last:"اسم العائلة", email:"البريد الإلكتروني", status:"الحالة", active:"فعّال", verified:"البريد موثّق", unver:"البريد غير موثّق",
       f:{id_number:"رقم الهوية", id_full_name:"الاسم على الهوية", date_of_birth:"تاريخ الميلاد", nationality:"الجنسية", sex:"الجنس", issue_date:"تاريخ الإصدار", expiry_date:"تاريخ الانتهاء", saved:"تاريخ الحفظ"},
       none:"لا توجد بيانات هوية محفوظة بعد.", add:"قراءة هويتي", del:"إزالة بيانات هويتي", confirmDel:"هل تريد إزالة بيانات الهوية المحفوظة في حسابك؟", deleted:"تمت إزالة بيانات هويتك.",
@@ -60,7 +67,7 @@ let L = localStorage.getItem("ge_lang") || "en", P = null;
 function row(dl, k, v, cls){ const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; if (cls) dd.className = cls; dl.append(dt, dd); return dd; }
 function paint(){
   const t = T[L]; document.documentElement.lang = L; document.documentElement.dir = L === "ar" ? "rtl" : "ltr"; $("lang").value = L; document.title = t.title;
-  $("brand").textContent = t.brand; $("back").textContent = t.back; $("title").textContent = t.title; $("hAcc").textContent = t.hAcc; $("hId").textContent = t.hId;
+  $("brand").textContent = t.brand; $("back").textContent = t.back; $("title").textContent = t.title; $("hAcc").textContent = t.hAcc; $("hId").textContent = t.hId; $("hAd").textContent = t.hAd;
   $("addId").textContent = t.add; $("delId").textContent = t.del; $("idNote").textContent = P && P.id ? t.note : t.none;
   if (!P) return;
   const acc = $("acc"); acc.replaceChildren();
@@ -71,6 +78,15 @@ function paint(){
     row(dl, t.f.id_number, i.id_number, "num");
     for (const k of ["id_full_name","date_of_birth","nationality","sex","issue_date","expiry_date"]) if (i[k]) row(dl, t.f[k], i[k], k.endsWith("date") || k === "date_of_birth" ? "num" : "");
     if (i.saved_at) row(dl, t.f.saved, new Date(i.saved_at * 1000).toLocaleDateString(L === "ar" ? "ar-AE" : "en-GB"));
+  }
+  const ad = P.address, adl = $("adl"); adl.replaceChildren();
+  $("adNote").textContent = ad ? "" : t.adNone; $("chAd").textContent = ad ? t.adCh : t.adAdd; $("map").hidden = !ad;
+  if (ad) {
+    const EN = ["Abu Dhabi","Dubai","Sharjah","Ajman","Umm Al Quwain","Ras Al Khaimah","Fujairah"], i = EN.indexOf(ad.emirate);
+    row(adl, t.adLine, ad.line); if (ad.area) row(adl, t.adArea, ad.area); row(adl, t.adEm, i >= 0 ? t.ems[i] : ad.emirate);
+    if (ad.saved_at) row(adl, t.adSaved, new Date(ad.saved_at * 1000).toLocaleDateString(L === "ar" ? "ar-AE" : "en-GB"));
+    const q = [ad.line, ad.area, ad.emirate, "United Arab Emirates"].filter(Boolean).join(", "), src = "https://maps.google.com/maps?q=" + encodeURIComponent(q) + "&hl=" + L + "&z=16&output=embed";
+    if ($("map").getAttribute("src") !== src) $("map").src = src;
   }
   $("addId").hidden = !!P.id; $("delId").hidden = !P.id; $("addId").textContent = t.add;
 }

@@ -27,12 +27,13 @@
   .steps li.on { background:var(--pri); color:#fff; font-weight:700; } .steps li.done { background:#D0F5F4; color:var(--dark); }
   .cols { display:grid; grid-template-columns:1.25fr 1fr; gap:24px; align-items:start; }
   .card { background:#fff; border-radius:14px; padding:22px; box-shadow:0 1px 4px #0002; margin-bottom:16px; }
-  .card h2 { margin:0 0 6px; font-size:20px; color:var(--dark); } .card p { margin:4px 0 10px; color:#475569; }
+  .card h2 { margin:0 0 6px; font-size:20px; color:var(--dark); } .card h3 { margin:0 0 6px; font-size:17px; color:var(--pri); } .card p { margin:4px 0 10px; color:#475569; }
   .qrbox { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
   .qrbox img { width:190px; height:190px; border:1px solid #cbd5e1; border-radius:10px; padding:4px; background:#fff; }
   .qrurl { font:12px ui-monospace, Menlo, monospace; word-break:break-all; color:#64748b; }
   .pill { display:inline-block; padding:2px 12px; border-radius:99px; font-size:13px; background:#fef3c7; color:#92400e; } .pill.ok { background:#dcfce7; color:#166534; }
   .warn { background:#fff7ed; border:1px solid #fdba74; color:#9a3412; border-radius:10px; padding:10px 12px; font-size:14px; margin-top:10px; }
+  .info { background:#F2FFFD; border:1px solid #99e6e1; color:var(--dark); border-radius:10px; padding:10px 12px; font-size:14px; margin:8px 0; }
   button, .btn { font:inherit; font-weight:700; padding:11px 22px; border-radius:10px; border:0; background:var(--pri); color:#fff; cursor:pointer; text-decoration:none; display:inline-block; }
   button:hover, .btn:hover { background:var(--dark); } button:disabled { opacity:.55; cursor:default; }
   button.ghost { background:#fff; color:var(--pri); border:2px solid var(--pri); } button.ghost:hover { background:#E3FFFD; }
@@ -44,134 +45,243 @@
   figure.card { margin-inline:0; }
   .sample img { width:100%; height:auto; display:block; } .sample figcaption { font-size:14px; color:#475569; margin-top:8px; }
   .fgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; } .fgrid label { display:block; font-size:13px; color:#64748b; } .fgrid input { width:100%; padding:9px 10px; font:inherit; border:1px solid #94a3b8; border-radius:8px; }
-  @media (max-width:560px) { .fgrid { grid-template-columns:1fr; } }
   .or { text-align:center; color:#94a3b8; margin:6px 0; }
+  /* application form */
+  .field { margin:12px 0; } .field > label, .field legend { display:block; font-weight:500; font-size:14px; margin-bottom:4px; padding:0; }
+  .field input[type=text], .field input[type=tel], .field input[type=email], .field input[type=date], .field select { width:100%; max-width:420px; padding:10px 12px; font:inherit; border:2px solid #94a3b8; border-radius:8px; background:#fff; }
+  .field input:focus, .field select:focus { border-color:var(--pri); outline:none; }
+  .field input.bad, .field select.bad { border-color:#b91c1c; }
+  .ltr { direction:ltr; text-align:start; } .hint { font-size:13px; color:#64748b; margin-top:2px; } .fe { color:#b91c1c; font-size:14px; font-weight:500; min-height:0; }
+  .opt { display:flex; align-items:flex-start; gap:8px; margin:6px 0; cursor:pointer; font-weight:400 !important; } .opt input { margin-top:5px; }
+  fieldset { border:0; padding:0; margin:12px 0; } .two { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
+  .photo { display:flex; gap:14px; align-items:center; flex-wrap:wrap; } .photo img { width:90px; height:120px; object-fit:cover; border-radius:8px; border:1px solid #cbd5e1; background:#e2e8f0; }
+  ul.docs { margin:6px 0; padding-inline-start:22px; } dl.sum { display:grid; grid-template-columns:minmax(120px,210px) 1fr; gap:6px 16px; margin:0; } dl.sum dt { color:#64748b; } dl.sum dd { margin:0; font-weight:500; word-break:break-word; }
+  .numtxt { direction:ltr; unicode-bidi:plaintext; font-family:ui-monospace, Menlo, monospace; }
   /* mobile scanner */
   .scan { position:relative; background:#000; border-radius:14px; overflow:hidden; aspect-ratio:3/4; max-height:70vh; width:100%; }
   .scan video { width:100%; height:100%; object-fit:cover; }
   .frame { position:absolute; inset:18% 6%; border:3px solid #fff; border-radius:14px; box-shadow:0 0 0 999px #0007; pointer-events:none; }
   .hintbar { position:absolute; inset-inline:0; bottom:0; padding:10px; text-align:center; color:#fff; background:#0009; font-size:14px; }
   .big { width:100%; padding:18px; font-size:19px; }
-  details { margin-top:10px; } summary { cursor:pointer; color:var(--pri); font-weight:500; }
   .final { text-align:center; padding:28px 18px; } .final .tick { font-size:54px; }
-  @media (max-width:800px) { .cols { grid-template-columns:1fr; } h1 { font-size:24px; } .qrbox img { width:160px; height:160px; } }
+  @media (max-width:800px) { .cols { grid-template-columns:1fr; } h1 { font-size:24px; } .qrbox img { width:160px; height:160px; } .two { grid-template-columns:1fr; } }
+  @media (max-width:560px) { .fgrid { grid-template-columns:1fr; } dl.sum { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 <header>
-  <a class="home" id="homeLink" href="/"><img src="/static/logo.svg" alt=""><span id="brand"></span></a>
+  <a class="home" id="homeLink" href="/"><img src="/static/logo.svg" alt=""><span data-t="brand"></span></a>
   <select id="lang" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option></select>
 </header>
 
 <main>
-  <a class="crumb" id="back" href="/app#id-renewal"></a>
-  <h1 id="title"></h1><p class="sub" id="sub"></p>
+  <a class="crumb" data-t="back" href="/app#id-renewal"></a>
+  <h1 data-t="title"></h1><p class="sub" data-t="sub"></p>
   <ol class="steps" id="steps"></ol>
 
-  <!-- STEP 1: read the ID -->
-  <section id="step1">
+  <!-- 1a. the ID is already in the account -->
+  <section id="onFile" hidden>
+    <div class="card" style="max-width:640px">
+      <h2 data-t="onTitle"></h2><p data-t="onText"></p>
+      <dl class="sum" id="onDl"></dl>
+      <div class="warn" id="onWarn" hidden></div>
+      <div class="row"><button id="onUse" type="button" data-t="onUse"></button><button class="ghost" id="onOther" type="button" data-t="onOther"></button></div>
+    </div>
+  </section>
+
+  <!-- 1b. read the ID (desktop QR handoff, phone scanner, upload, typing) -->
+  <section id="step1" hidden>
     <div class="cols">
       <div>
-        <!-- desktop only -->
         <div class="card" id="phoneCard" hidden>
-          <h2 id="phTitle"></h2><p id="phText"></p>
-          <div class="qrbox">
-            <img id="qr" alt="" width="190" height="190">
-            <div><span class="pill" id="phState"></span>
-              <p class="qrurl" id="qrUrl" dir="ltr"></p>
-              <button class="ghost" id="newQr" type="button"></button></div>
-          </div>
-          <div class="warn" id="lanWarn" hidden></div>
+          <h2 data-t="phTitle"></h2><p data-t="phText"></p>
+          <div class="qrbox"><img id="qr" alt="" width="190" height="190">
+            <div><span class="pill" id="phState"></span><p class="qrurl" id="qrUrl" dir="ltr"></p><button class="ghost" id="newQr" type="button" data-t="newQr"></button></div></div>
+          <div class="warn" id="lanWarn" data-t="lan" hidden></div>
         </div>
-
-        <!-- mobile only: scanner opens by itself -->
         <div class="card" id="scanCard" hidden>
-          <h2 id="scTitle"></h2>
-          <div class="scan" id="scanBox" hidden><video id="cam" playsinline muted></video><div class="frame"></div><div class="hintbar" id="scHint"></div></div>
+          <h2 data-t="scTitle"></h2>
+          <div class="scan" id="scanBox" hidden><video id="cam" playsinline muted></video><div class="frame"></div><div class="hintbar" data-t="scHint"></div></div>
           <div class="row"><button class="big" id="snap" type="button"></button></div>
           <input id="camFile" type="file" accept="image/jpeg,image/png" capture="environment" hidden>
           <div class="msg" id="scMsg" role="status"></div>
         </div>
-
         <div class="card" id="altCard">
-          <h2 id="altTitle"></h2>
-          <div id="uploadRow" class="row" hidden><button class="ghost" id="uploadBtn" type="button"></button>
+          <h2 data-t="altTitle"></h2>
+          <div id="uploadRow" class="row" hidden><button class="ghost" id="uploadBtn" type="button" data-t="upload"></button>
             <input id="upFile" type="file" accept="image/jpeg,image/png" hidden><span class="msg" id="upMsg" role="status"></span></div>
-          <div class="or" id="orTxt" hidden></div>
-          <label for="manual" id="manLbl"></label>
+          <div class="or" id="orTxt" data-t="or" hidden></div>
+          <label for="manual" data-t="manLbl"></label>
           <input class="num" id="manual" inputmode="numeric" autocomplete="off" maxlength="18" placeholder="784-YYYY-XXXXXXX-X">
-          <div class="row"><button id="manualGo" type="button"></button><span class="msg" id="manMsg" role="status"></span></div>
+          <div class="row"><button id="manualGo" type="button" data-t="manGo"></button><span class="msg" id="manMsg" role="status"></span></div>
+        </div>
+      </div>
+      <aside><figure class="card sample" id="sampleCard"><h2 data-t="smTitle"></h2><img src="/static/sample-id.svg" alt=""><figcaption data-t="smCap"></figcaption></figure></aside>
+    </div>
+  </section>
+
+  <!-- 1c. confirm what was read, then save it to the account -->
+  <section id="stepConfirm" hidden>
+    <div class="card" style="max-width:600px">
+      <h2 data-t="cfTitle"></h2><p data-t="cfText"></p>
+      <input class="num" id="confirmNum" inputmode="numeric" maxlength="18" aria-labelledby="cfTitle2">
+      <h3 id="cfTitle2" data-t="fldTitle" style="margin:18px 0 4px;font-size:16px"></h3>
+      <div class="fgrid" id="fields"></div>
+      <div class="row"><button id="cfGo" type="button" data-t="cfGo"></button><button class="ghost" id="cfBack" type="button" data-t="cfBack"></button><span class="msg" id="cfMsg" role="status"></span></div>
+    </div>
+  </section>
+
+  <!-- 2. the application form -->
+  <section id="stepForm" hidden>
+    <form id="form" novalidate style="max-width:760px">
+      <div class="info" id="feeInfo"></div>
+      <div class="warn" id="idWarn" hidden></div>
+
+      <div class="card"><h2 data-t="gPersonal"></h2>
+        <div class="field"><label for="f_full_name" data-t="lName"></label><input id="f_full_name" type="text" maxlength="80" autocomplete="name"><div class="hint" data-t="hName"></div><div class="fe" id="fe_full_name"></div></div>
+        <div class="field" id="dobWrap" hidden><label for="f_dob" data-t="lDob"></label><input id="f_dob" type="date" min="1900-01-01"><div class="fe" id="fe_date_of_birth"></div></div>
+      </div>
+
+      <div class="card"><h2 data-t="gPassport"></h2>
+        <div class="info" data-t="passRule"></div>
+        <div class="two">
+          <div class="field"><label for="f_pp_no" data-t="lPpNo"></label><input id="f_pp_no" class="ltr" type="text" maxlength="12" autocomplete="off"><div class="fe" id="fe_passport_number"></div></div>
+          <div class="field"><label for="f_pp_exp" data-t="lPpExp"></label><input id="f_pp_exp" type="date"><div class="hint" id="ppHint"></div><div class="fe" id="fe_passport_expiry"></div></div>
         </div>
       </div>
 
-      <aside>
-        <figure class="card sample" id="sampleCard">
-          <h2 id="smTitle"></h2>
-          <img src="/static/sample-id.svg" alt="">
-          <figcaption id="smCap"></figcaption>
-        </figure>
-      </aside>
-    </div>
+      <div class="card"><h2 data-t="gResidency"></h2>
+        <div class="field"><label for="f_res" data-t="lRes"></label><select id="f_res"></select><div class="fe" id="fe_residency_status"></div></div>
+        <div id="resBlock" hidden>
+          <div class="two">
+            <div class="field"><label for="f_visa_no" data-t="lVisaNo"></label><input id="f_visa_no" class="ltr" type="text" maxlength="25" autocomplete="off" placeholder="784/2020/1234567"><div class="fe" id="fe_visa_number"></div></div>
+            <div class="field"><label for="f_visa_exp" data-t="lVisaExp"></label><input id="f_visa_exp" type="date"><div class="fe" id="fe_visa_expiry"></div></div>
+          </div>
+          <div class="field"><label for="f_sponsor" data-t="lSponsor"></label><select id="f_sponsor"></select><div class="fe" id="fe_sponsor_type"></div></div>
+          <div class="field" id="refWrap" hidden><label for="f_sponsor_ref" id="lRef"></label><input id="f_sponsor_ref" class="ltr" type="text" maxlength="40" autocomplete="off"><div class="fe" id="fe_sponsor_ref"></div></div>
+        </div>
+      </div>
+
+      <div class="card"><h2 data-t="gPhoto"></h2>
+        <p data-t="photoRule"></p>
+        <div class="photo"><img id="photoPrev" alt="" hidden><div><input id="photoFile" type="file" accept="image/jpeg,image/png" hidden><button type="button" class="ghost" id="photoBtn"></button><div class="msg" id="photoMsg" role="status"></div></div></div>
+        <div class="fe" id="fe_photo"></div>
+      </div>
+
+      <div class="card"><h2 data-t="gContact"></h2>
+        <div class="two">
+          <div class="field"><label for="f_mobile" data-t="lMobile"></label><input id="f_mobile" class="ltr" type="tel" inputmode="tel" autocomplete="tel" placeholder="+971 5X XXX XXXX"><div class="fe" id="fe_mobile"></div></div>
+          <div class="field"><label for="f_email" data-t="lEmail"></label><input id="f_email" class="ltr" type="email" autocomplete="email"><div class="fe" id="fe_email"></div></div>
+        </div>
+        <fieldset class="field"><legend data-t="lDelivery"></legend>
+          <label class="opt"><input type="radio" name="dm" value="courier" checked><span data-t="dCourier"></span></label>
+          <label class="opt"><input type="radio" name="dm" value="pickup"><span data-t="dPickup"></span></label>
+          <div class="fe" id="fe_delivery_method"></div></fieldset>
+        <div id="courierBlock">
+          <div class="field"><label for="f_emirate" data-t="lEmirate"></label><select id="f_emirate"></select><div class="fe" id="fe_delivery_emirate"></div></div>
+          <div class="field"><label for="f_addr" data-t="lAddr"></label><input id="f_addr" type="text" maxlength="120" autocomplete="street-address"><div class="fe" id="fe_delivery_address"></div></div>
+        </div>
+      </div>
+
+      <div class="card"><h2 data-t="gDocs"></h2>
+        <div id="bioBlock"><div class="info" data-t="bioRule"></div>
+          <label class="opt"><input type="checkbox" id="ack_bio"><span data-t="bioAck"></span></label><div class="fe" id="fe_ack_biometrics"></div></div>
+        <p data-t="docsIntro"></p><ul class="docs" id="docsList"></ul>
+        <label class="opt"><input type="checkbox" id="ack_docs"><span data-t="docsAck"></span></label><div class="fe" id="fe_ack_documents"></div>
+      </div>
+
+      <div class="row"><button type="submit" id="toReview" data-t="toReview"></button><span class="msg err" id="formMsg" role="alert"></span></div>
+    </form>
   </section>
 
-  <!-- STEP 2: confirm -->
-  <section id="step2" hidden>
-    <div class="card" style="max-width:560px">
-      <h2 id="cfTitle"></h2><p id="cfText"></p>
-      <input class="num" id="confirmNum" inputmode="numeric" maxlength="18" aria-labelledby="cfTitle">
-      <h3 id="fldTitle" style="margin:18px 0 4px;font-size:16px;color:var(--pri)"></h3>
-      <div class="fgrid" id="fields"></div>
-      <div class="row"><button id="cfGo" type="button"></button><button class="ghost" id="cfBack" type="button"></button><span class="msg" id="cfMsg" role="status"></span></div>
-    </div>
+  <!-- 3. review -->
+  <section id="stepReview" hidden>
+    <div class="card" style="max-width:700px"><h2 data-t="rvTitle"></h2><p data-t="rvText"></p><dl class="sum" id="rvDl"></dl>
+      <label class="opt" style="margin-top:14px"><input type="checkbox" id="rvOk"><span data-t="rvOk"></span></label>
+      <div class="row"><button id="rvSubmit" type="button" disabled data-t="rvSubmit"></button><button class="ghost" id="rvEdit" type="button" data-t="rvEdit"></button><span class="msg err" id="rvMsg" role="alert"></span></div></div>
   </section>
 
-  <!-- STEP 3: placeholder for the rest of the service -->
-  <section id="step3" hidden>
-    <div class="card final" style="max-width:560px;margin-inline:auto">
-      <div class="tick" aria-hidden="true">✅</div><h2 id="fnTitle"></h2><p id="fnText"></p><p><b id="fnNum" dir="ltr"></b></p>
-      <p class="pill" id="fnSoon"></p>
-      <p><a class="crumb" id="fnProfile" href="/profile"></a></p>
-      <p><a class="btn" id="fnBack" href="/app#id-renewal"></a></p>
+  <!-- 4. submitted -->
+  <section id="stepDone" hidden>
+    <div class="card final" style="max-width:600px;margin-inline:auto">
+      <div class="tick" aria-hidden="true">✅</div><h2 id="dnTitle"></h2><p id="dnText"></p>
+      <p><b class="numtxt" id="dnId"></b></p><p id="dnMeta"></p><div class="info" id="dnBio" hidden data-t="bioRule"></div>
+      <p><a class="btn" href="/app#id-renewal" data-t="dnBack"></a> <a class="crumb" href="/profile" data-t="dnProfile"></a></p>
     </div>
   </section>
 </main>
 
 <script>
 const T = {
-  en: { brand:"Dubai Support Portal", back:"← National ID renewal", title:"Renew your National ID", sub:"Step 1: we read the number on your current Emirates ID.",
-        steps:["1. Read your ID","2. Confirm","3. Done"],
-        phTitle:"Scan with your phone", phText:"Open your phone camera, scan this code, then take a photo of your ID. The number appears here by itself.",
-        waiting:"Waiting for your phone…", got:"Received from phone", newQr:"New code", expires:"Code expired. Create a new one.",
-        lan:"Your phone cannot reach this computer yet. Start the server with HOST=0.0.0.0 and use the same Wi-Fi network on both devices.",
-        scTitle:"Scan your ID", scHint:"Place the front of your ID inside the frame", snap:"Scan ID", snapCam:"Take photo of ID", reading:"Reading your ID…", camDenied:"Camera blocked. Tap “Scan ID” to use your phone's camera app instead.",
-        altTitle:"Other ways", upload:"Upload a photo of your ID", or:"or type it", manLbl:"Emirates ID number", manGo:"Use this number",
-        smTitle:"Where is my ID number?", smCap:"Your ID number is the 15-digit number on the front of the card. It starts with 784. This card is only a sample.",
-        cfTitle:"Check your ID details", cfText:"We read these from your card. Correct anything that is wrong, then save them to your account.", cfGo:"Save to my account", cfBack:"Start again",
-        fldTitle:"Details read from your ID", fnProfile:"View my profile",
-        fl:{full_name:"Name", date_of_birth:"Date of birth", nationality:"Nationality", sex:"Sex", issue_date:"Issue date", expiry_date:"Expiry date"},
-        fnTitle:"ID details saved to your account", fnText:"We will use this number for your renewal:", fnSoon:"Next steps are coming soon", fnBack:"Back to my services",
-        e:{not_found:"We could not find an ID number in that photo. Try again, closer and in better light.", bad_image:"That file is not a usable photo.", unavailable:"The reading service is busy. Try again.",
-           invalid_id:"That number is not a valid Emirates ID number. Check each digit.", too_many_requests:"Too many tries. Wait a moment.", desktop_only:"Phone handoff is for desktop browsers.", expired:"Expired."} },
-  ar: { brand:"بوابة دبي للدعم", back:"→ تجديد الهوية الوطنية", title:"جدّد هويتك الوطنية", sub:"الخطوة 1: نقرأ الرقم الموجود على هويتك الإماراتية الحالية.",
-        steps:["1. قراءة الهوية","2. التأكيد","3. تم"],
-        phTitle:"امسح بهاتفك", phText:"افتح كاميرا هاتفك وامسح هذا الرمز ثم صوّر هويتك. سيظهر الرقم هنا تلقائياً.",
-        waiting:"بانتظار هاتفك…", got:"تم الاستلام من الهاتف", newQr:"رمز جديد", expires:"انتهت صلاحية الرمز. أنشئ رمزاً جديداً.",
-        lan:"لا يستطيع هاتفك الوصول إلى هذا الحاسوب بعد. شغّل الخادم بالخيار HOST=0.0.0.0 واستخدم شبكة Wi-Fi نفسها على الجهازين.",
-        scTitle:"امسح هويتك", scHint:"ضع الوجه الأمامي للهوية داخل الإطار", snap:"مسح الهوية", snapCam:"التقط صورة للهوية", reading:"جارٍ قراءة الهوية…", camDenied:"الكاميرا محظورة. اضغط «مسح الهوية» لاستخدام تطبيق الكاميرا.",
-        altTitle:"طرق أخرى", upload:"ارفع صورة لهويتك", or:"أو اكتبه", manLbl:"رقم الهوية الإماراتية", manGo:"استخدم هذا الرقم",
-        smTitle:"أين أجد رقم هويتي؟", smCap:"رقم الهوية هو الرقم المكوّن من 15 خانة على وجه البطاقة ويبدأ بـ 784. هذه البطاقة مجرد نموذج.",
-        cfTitle:"تحقق من بيانات هويتك", cfText:"قرأنا هذه البيانات من بطاقتك. صحّح أي خطأ ثم احفظها في حسابك.", cfGo:"احفظ في حسابي", cfBack:"ابدأ من جديد",
-        fldTitle:"البيانات المقروءة من هويتك", fnProfile:"عرض ملفي الشخصي",
-        fl:{full_name:"الاسم", date_of_birth:"تاريخ الميلاد", nationality:"الجنسية", sex:"الجنس", issue_date:"تاريخ الإصدار", expiry_date:"تاريخ الانتهاء"},
-        fnTitle:"تم حفظ بيانات الهوية في حسابك", fnText:"سنستخدم هذا الرقم لتجديدك:", fnSoon:"الخطوات التالية قريباً", fnBack:"العودة إلى خدماتي",
-        e:{not_found:"لم نجد رقم هوية في الصورة. حاول مجدداً عن قرب وبإضاءة أفضل.", bad_image:"هذا الملف ليس صورة صالحة.", unavailable:"خدمة القراءة مشغولة. حاول مرة أخرى.",
-           invalid_id:"هذا الرقم ليس رقم هوية إماراتية صالحاً. تحقق من كل خانة.", too_many_requests:"محاولات كثيرة. انتظر قليلاً.", desktop_only:"النقل عبر الهاتف مخصص لمتصفحات الحاسوب.", expired:"انتهت الصلاحية."} }
+  en: { brand:"Dubai Support Portal", back:"← National ID renewal", title:"Renew your National ID", sub:"Check your details, answer a few questions and submit your renewal.",
+    steps:["1. Your ID","2. Your details","3. Review","4. Submitted"],
+    onTitle:"Your Emirates ID on file", onText:"We already have your ID from earlier. Check that it is the card you want to renew.", onUse:"Yes, continue with this ID", onOther:"Use a different ID",
+    k:{id_number:"ID number", id_full_name:"Name on ID", date_of_birth:"Date of birth", nationality:"Nationality", sex:"Sex", issue_date:"Issue date", expiry_date:"Expiry date"},
+    expired6:"This ID expired more than 6 months ago. Renewal may not be possible online. Contact an ICP service centre if the application is refused.", expSoon:"Expires on", expPast:"Expired on",
+    phTitle:"Scan with your phone", phText:"Open your phone camera, scan this code, then take a photo of your ID. The number appears here by itself.", waiting:"Waiting for your phone…", got:"Received from phone", newQr:"New code", expires:"Code expired. Create a new one.",
+    lan:"Your phone cannot reach this computer yet. Start the server with HOST=0.0.0.0 and use the same Wi-Fi network on both devices.",
+    scTitle:"Scan your ID", scHint:"Place the front of your ID inside the frame", snap:"Scan ID", snapCam:"Take photo of ID", reading:"Reading your ID…", camDenied:"Camera blocked. Tap “Scan ID” to use your phone's camera app instead.",
+    altTitle:"Other ways", upload:"Upload a photo of your ID", or:"or type it", manLbl:"Emirates ID number", manGo:"Use this number",
+    smTitle:"Where is my ID number?", smCap:"Your ID number is the 15-digit number on the front of the card. It starts with 784. This card is only a sample.",
+    cfTitle:"Check your ID details", cfText:"We read these from your card. Correct anything that is wrong, then save them to your account.", cfGo:"Save and continue", cfBack:"Start again", fldTitle:"Details read from your ID",
+    fl:{full_name:"Name", date_of_birth:"Date of birth", nationality:"Nationality", sex:"Sex", issue_date:"Issue date", expiry_date:"Expiry date"},
+    feeInfo:"Fee {fee} · Processing time {days} days", gPersonal:"Personal details", lName:"Full name, as in your passport", hName:"This must match your passport and residency records.", lDob:"Date of birth",
+    gPassport:"Passport", passRule:"Your passport must be valid for at least 3 more months. If both your Emirates ID and your passport are due for renewal, use the combined Emirates ID and Passport Renewal service instead.",
+    lPpNo:"Passport number", lPpExp:"Passport expiry date", ppOk:"Valid for more than 3 months.", ppSoon:"Valid for less than 3 months. You cannot renew with this passport.",
+    gResidency:"Residency and eligibility", lRes:"Your status", lVisaNo:"Residence visa number", lVisaExp:"Visa expiry date", lSponsor:"Who sponsors your residence?",
+    res:{"":"Choose…", resident:"UAE resident (residence visa)", citizen:"UAE citizen", gcc:"GCC national", special:"Special category"},
+    sp:{"":"Choose…", employer:"My employer or company", family:"A family member", property:"I own property or invest"},
+    ref:{employer:"Employer or company name", family:"Your sponsor's Emirates ID number", property:"Title deed number"},
+    gPhoto:"New personal photo", photoRule:"Upload a recent photo with a plain background and your face clearly visible. It must not be identical to the photo printed on your current Emirates ID.", photoPick:"Choose a photo", photoRe:"Replace photo", photoOk:"Photo uploaded.", photoBusy:"Uploading…",
+    gContact:"Contact and delivery", lMobile:"Mobile number", lEmail:"Email", lDelivery:"How do you want to receive your new card?", dCourier:"Courier to my address", dPickup:"I will collect it from an ICP service centre", lEmirate:"Emirate", lAddr:"Address (area, street, building)",
+    emirates:{"":"Choose…", "Abu Dhabi":"Abu Dhabi", "Dubai":"Dubai", "Sharjah":"Sharjah", "Ajman":"Ajman", "Umm Al Quwain":"Umm Al Quwain", "Ras Al Khaimah":"Ras Al Khaimah", "Fujairah":"Fujairah"},
+    gDocs:"Fingerprints and documents", bioRule:"Anyone aged 15 or older must give fingerprints and a signature at an ICP service centre when it is required.", bioAck:"I understand I may need to visit an ICP service centre for my fingerprints and signature.",
+    docsIntro:"Keep these ready. You may be asked to show them:", docsAck:"I have these documents ready.",
+    d:{card:"Your current Emirates ID card", employer:"Sponsor or employer paperwork", family:"Your sponsor's Emirates ID and attested documents that prove your relationship", property:"Proof of property ownership", other:"The documents for your category, if requested"},
+    toReview:"Review my application", rvTitle:"Review your application", rvText:"Check everything before you submit.", rvOk:"I confirm that these details are correct.", rvSubmit:"Submit application", rvEdit:"Change something",
+    rv:{name:"Name", id:"Emirates ID", pp:"Passport", status:"Status", visa:"Residence visa", sponsor:"Sponsor", photo:"New photo", mobile:"Mobile", email:"Email", delivery:"Delivery", uploaded:"Uploaded", courier:"Courier", pickup:"ICP service centre"},
+    dnTitle:"Application submitted", dnAlready:"You already have an application", dnText:"Keep this number to track your renewal.", dnMeta:"Status: Submitted · Fee {fee} · Processing time {days} days", dnBack:"Back to my services", dnProfile:"View my profile",
+    fe:{required:"This field is required.", invalid:"This does not look right. Check it.", too_soon:"Your passport must be valid for at least 3 more months.", expired:"Your residence visa must be active.", bad_phone:"Enter a UAE mobile number, for example +971 50 123 4567.", bad_email:"Enter a valid email address."},
+    e:{not_found:"We could not find an ID number in that photo. Try again, closer and in better light.", bad_image:"That file is not a usable photo (JPEG or PNG, up to 4 MB).", unavailable:"The service is busy. Try again.",
+       invalid_id:"That number is not a valid Emirates ID number. Check each digit.", too_many_requests:"Too many tries. Wait a moment.", fix:"Fix the highlighted fields and try again.", no_id:"Save your Emirates ID first."} },
+  ar: { brand:"بوابة دبي للدعم", back:"→ تجديد الهوية الوطنية", title:"جدّد هويتك الوطنية", sub:"راجع بياناتك وأجب عن بعض الأسئلة ثم قدّم طلب التجديد.",
+    steps:["1. هويتك","2. بياناتك","3. المراجعة","4. تم التقديم"],
+    onTitle:"هويتك الإماراتية المحفوظة لدينا", onText:"لدينا هويتك من قبل. تأكد أنها البطاقة التي تريد تجديدها.", onUse:"نعم، تابع بهذه الهوية", onOther:"استخدم هوية أخرى",
+    k:{id_number:"رقم الهوية", id_full_name:"الاسم على الهوية", date_of_birth:"تاريخ الميلاد", nationality:"الجنسية", sex:"الجنس", issue_date:"تاريخ الإصدار", expiry_date:"تاريخ الانتهاء"},
+    expired6:"انتهت صلاحية هذه الهوية منذ أكثر من 6 أشهر. قد لا يكون التجديد عبر الإنترنت ممكناً. تواصل مع مركز خدمة هيئة الهوية إذا رُفض الطلب.", expSoon:"تنتهي في", expPast:"انتهت في",
+    phTitle:"امسح بهاتفك", phText:"افتح كاميرا هاتفك وامسح هذا الرمز ثم صوّر هويتك. سيظهر الرقم هنا تلقائياً.", waiting:"بانتظار هاتفك…", got:"تم الاستلام من الهاتف", newQr:"رمز جديد", expires:"انتهت صلاحية الرمز. أنشئ رمزاً جديداً.",
+    lan:"لا يستطيع هاتفك الوصول إلى هذا الحاسوب بعد. شغّل الخادم بالخيار HOST=0.0.0.0 واستخدم شبكة Wi-Fi نفسها على الجهازين.",
+    scTitle:"امسح هويتك", scHint:"ضع الوجه الأمامي للهوية داخل الإطار", snap:"مسح الهوية", snapCam:"التقط صورة للهوية", reading:"جارٍ قراءة الهوية…", camDenied:"الكاميرا محظورة. اضغط «مسح الهوية» لاستخدام تطبيق الكاميرا.",
+    altTitle:"طرق أخرى", upload:"ارفع صورة لهويتك", or:"أو اكتبه", manLbl:"رقم الهوية الإماراتية", manGo:"استخدم هذا الرقم",
+    smTitle:"أين أجد رقم هويتي؟", smCap:"رقم الهوية هو الرقم المكوّن من 15 خانة على وجه البطاقة ويبدأ بـ 784. هذه البطاقة مجرد نموذج.",
+    cfTitle:"تحقق من بيانات هويتك", cfText:"قرأنا هذه البيانات من بطاقتك. صحّح أي خطأ ثم احفظها في حسابك.", cfGo:"احفظ وتابع", cfBack:"ابدأ من جديد", fldTitle:"البيانات المقروءة من هويتك",
+    fl:{full_name:"الاسم", date_of_birth:"تاريخ الميلاد", nationality:"الجنسية", sex:"الجنس", issue_date:"تاريخ الإصدار", expiry_date:"تاريخ الانتهاء"},
+    feeInfo:"الرسوم {fee} · مدة المعالجة {days} أيام", gPersonal:"البيانات الشخصية", lName:"الاسم الكامل كما في جواز السفر", hName:"يجب أن يطابق جواز سفرك وسجلات الإقامة.", lDob:"تاريخ الميلاد",
+    gPassport:"جواز السفر", passRule:"يجب أن يكون جواز سفرك ساري المفعول لمدة 3 أشهر على الأقل. إذا كانت الهوية الإماراتية وجواز السفر كلاهما مستحقين للتجديد فاستخدم خدمة التجديد المشتركة للهوية وجواز السفر.",
+    lPpNo:"رقم جواز السفر", lPpExp:"تاريخ انتهاء جواز السفر", ppOk:"ساري لأكثر من 3 أشهر.", ppSoon:"ساري لأقل من 3 أشهر. لا يمكنك التجديد بهذا الجواز.",
+    gResidency:"الإقامة والأهلية", lRes:"وضعك", lVisaNo:"رقم تأشيرة الإقامة", lVisaExp:"تاريخ انتهاء التأشيرة", lSponsor:"من يكفل إقامتك؟",
+    res:{"":"اختر…", resident:"مقيم في الإمارات (تأشيرة إقامة)", citizen:"مواطن إماراتي", gcc:"مواطن خليجي", special:"فئة خاصة"},
+    sp:{"":"اختر…", employer:"صاحب العمل أو شركتي", family:"أحد أفراد الأسرة", property:"أملك عقاراً أو أستثمر"},
+    ref:{employer:"اسم صاحب العمل أو الشركة", family:"رقم الهوية الإماراتية للكفيل", property:"رقم سند الملكية"},
+    gPhoto:"صورة شخصية جديدة", photoRule:"ارفع صورة حديثة بخلفية سادة ووجه واضح. يجب ألا تكون مطابقة للصورة المطبوعة على هويتك الحالية.", photoPick:"اختر صورة", photoRe:"استبدال الصورة", photoOk:"تم رفع الصورة.", photoBusy:"جارٍ الرفع…",
+    gContact:"التواصل والتسليم", lMobile:"رقم الجوال", lEmail:"البريد الإلكتروني", lDelivery:"كيف تريد استلام بطاقتك الجديدة؟", dCourier:"توصيل إلى عنواني", dPickup:"سأستلمها من مركز خدمة هيئة الهوية", lEmirate:"الإمارة", lAddr:"العنوان (المنطقة، الشارع، المبنى)",
+    emirates:{"":"اختر…", "Abu Dhabi":"أبوظبي", "Dubai":"دبي", "Sharjah":"الشارقة", "Ajman":"عجمان", "Umm Al Quwain":"أم القيوين", "Ras Al Khaimah":"رأس الخيمة", "Fujairah":"الفجيرة"},
+    gDocs:"البصمات والمستندات", bioRule:"على كل من بلغ 15 عاماً أو أكثر تقديم بصماته وتوقيعه في مركز خدمة هيئة الهوية عند الطلب.", bioAck:"أفهم أنني قد أحتاج إلى زيارة مركز خدمة لتقديم بصماتي وتوقيعي.",
+    docsIntro:"جهّز هذه المستندات فقد يُطلب منك إبرازها:", docsAck:"المستندات جاهزة لدي.",
+    d:{card:"بطاقة هويتك الإماراتية الحالية", employer:"مستندات الكفيل أو صاحب العمل", family:"هوية الكفيل الإماراتية ومستندات موثقة تثبت صلة القرابة", property:"إثبات ملكية العقار", other:"مستندات فئتك عند الطلب"},
+    toReview:"راجع طلبي", rvTitle:"راجع طلبك", rvText:"تحقق من كل شيء قبل التقديم.", rvOk:"أؤكد أن هذه البيانات صحيحة.", rvSubmit:"قدّم الطلب", rvEdit:"تعديل",
+    rv:{name:"الاسم", id:"الهوية الإماراتية", pp:"جواز السفر", status:"الوضع", visa:"تأشيرة الإقامة", sponsor:"الكفيل", photo:"الصورة الجديدة", mobile:"الجوال", email:"البريد", delivery:"التسليم", uploaded:"تم الرفع", courier:"توصيل", pickup:"مركز خدمة هيئة الهوية"},
+    dnTitle:"تم تقديم الطلب", dnAlready:"لديك طلب مقدّم مسبقاً", dnText:"احتفظ بهذا الرقم لمتابعة تجديدك.", dnMeta:"الحالة: مقدّم · الرسوم {fee} · مدة المعالجة {days} أيام", dnBack:"العودة إلى خدماتي", dnProfile:"عرض ملفي الشخصي",
+    fe:{required:"هذا الحقل مطلوب.", invalid:"لا يبدو هذا صحيحاً. تحقق منه.", too_soon:"يجب أن يكون جواز سفرك ساري المفعول لمدة 3 أشهر على الأقل.", expired:"يجب أن تكون تأشيرة إقامتك سارية.", bad_phone:"أدخل رقم جوال إماراتي، مثل 4567 123 50 971+.", bad_email:"أدخل بريداً إلكترونياً صحيحاً."},
+    e:{not_found:"لم نجد رقم هوية في الصورة. حاول مجدداً عن قرب وبإضاءة أفضل.", bad_image:"هذا الملف ليس صورة صالحة (JPEG أو PNG حتى 4 ميغابايت).", unavailable:"الخدمة مشغولة. حاول مرة أخرى.",
+       invalid_id:"هذا الرقم ليس رقم هوية إماراتية صالحاً. تحقق من كل خانة.", too_many_requests:"محاولات كثيرة. انتظر قليلاً.", fix:"صحّح الحقول المحددة وحاول مرة أخرى.", no_id:"احفظ هويتك الإماراتية أولاً."} }
 };
 const $ = id => document.getElementById(id);
-let L = localStorage.getItem("ge_lang") || "en";
+let L = localStorage.getItem("ge_lang") || "en", ctx = null, view = "", step = 1, photoOk = false, photoUrl = "";
 const isMobile = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || (matchMedia("(pointer:coarse)").matches && innerWidth < 900);
-let scan = null, poll = null, tick = null, stream = null, step = 1, current = "", cardFields = {};
+let scan = null, poll = null, tick = null, stream = null, cardFields = {};
 const FIELD_KEYS = ["full_name","date_of_birth","nationality","sex","issue_date","expiry_date"], DATE_KEYS = ["date_of_birth","issue_date","expiry_date"];
+const STEP_OF = { onFile:1, step1:1, stepConfirm:1, stepForm:2, stepReview:3, stepDone:4 };
 
 /* ---------- helpers ---------- */
 const luhn = d => { let t = 0; [...d].reverse().forEach((c, i) => { let n = +c; if (i % 2) { n *= 2; if (n > 9) n -= 9; } t += n; }); return t % 10 === 0; };
@@ -180,12 +290,51 @@ const valid = s => { const d = digits(s); return d.length === 15 && d.startsWith
 const fmt = s => { const d = digits(s).slice(0,15); return [d.slice(0,3), d.slice(3,7), d.slice(7,14), d.slice(14)].filter(Boolean).join("-"); };
 const say = (id, text, cls) => { const e = $(id); e.textContent = text || ""; e.className = "msg " + (cls || ""); };
 const errText = j => T[L].e[j && j.error] || T[L].e.unavailable;
-async function shrink(file){
-  const bmp = await createImageBitmap(file), k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+const iso = d => d.toISOString().slice(0, 10);
+const addMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
+const ageOf = s => { if (!s) return null; const b = new Date(s), n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a; };
+const addRow = (dl, k, v, cls) => { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; if (cls) dd.className = cls; dl.append(dt, dd); };
+async function shrink(file, max = 1800, q = 0.88){
+  const bmp = await createImageBitmap(file), k = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
   c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise(res => c.toBlob(res, "image/jpeg", 0.88));
+  return new Promise(res => c.toBlob(res, "image/jpeg", q));
 }
+function fillSelect(id, map){ const s = $(id), keep = s.value; s.replaceChildren(...Object.entries(map).map(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; return o; })); s.value = keep in map ? keep : ""; }
+
+/* ---------- language + view control ---------- */
+function paint(){
+  const t = T[L]; document.documentElement.lang = L; document.documentElement.dir = L === "ar" ? "rtl" : "ltr"; $("lang").value = L; document.title = t.title;
+  document.querySelectorAll("[data-t]").forEach(e => { if (t[e.dataset.t] != null) e.textContent = t[e.dataset.t]; });
+  $("steps").replaceChildren(...t.steps.map((s, i) => { const li = document.createElement("li"); li.textContent = s; li.className = i + 1 === step ? "on" : i + 1 < step ? "done" : ""; return li; }));
+  $("snap").textContent = stream ? t.snapCam : t.snap; $("phState").textContent = scan && scan.done ? t.got : t.waiting;
+  fillSelect("f_res", t.res); fillSelect("f_sponsor", t.sp); fillSelect("f_emirate", t.emirates);
+  document.querySelectorAll("#fields label").forEach(l => l.textContent = t.fl[l.dataset.k]);
+  $("photoBtn").textContent = photoOk ? t.photoRe : t.photoPick;
+  renderOnFile(); updateVis(); ppHint(); if (ctx) $("feeInfo").textContent = t.feeInfo.replace("{fee}", ctx.fee).replace("{days}", ctx.timeline_days);
+}
+function show(name){
+  view = name; step = STEP_OF[name];
+  ["onFile","step1","stepConfirm","stepForm","stepReview","stepDone"].forEach(n => $(n).hidden = n !== name);
+  if (name !== "step1") stopAll(false);
+  paint(); window.scrollTo(0, 0);
+}
+function stopAll(keepPhone){ clearInterval(poll); clearInterval(tick); if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } if (!keepPhone) scan = null; }
+$("lang").onchange = e => { L = e.target.value; localStorage.setItem("ge_lang", L); paint(); if (view === "stepReview") renderReview(); if (view === "stepDone") renderDone(doneInfo); };
+
+/* ---------- 1a: ID already on file ---------- */
+function renderOnFile(){
+  if (!ctx || !ctx.id) return;
+  const t = T[L], dl = $("onDl"); dl.replaceChildren();
+  addRow(dl, t.k.id_number, ctx.id.id_number, "numtxt");
+  ["id_full_name","date_of_birth","nationality","sex","issue_date","expiry_date"].forEach(k => { if (ctx.id[k]) addRow(dl, t.k[k], ctx.id[k], k.endsWith("date") || k === "date_of_birth" ? "numtxt" : ""); });
+  const w = $("onWarn"), ex = ctx.id.expiry_date; w.hidden = true; $("idWarn").hidden = true;
+  if (ex && new Date(ex) < addMonths(new Date(), -6)) { w.textContent = t.expired6; w.hidden = false; $("idWarn").textContent = t.expired6; $("idWarn").hidden = false; }
+}
+$("onUse").onclick = () => { prefillForm(); show("stepForm"); };
+$("onOther").onclick = () => startReading();
+
+/* ---------- 1b: read the ID ---------- */
 async function readImage(blob, out){
   say(out, T[L].reading);
   const fd = new FormData(); fd.append("image", blob, "id.jpg");
@@ -195,30 +344,11 @@ async function readImage(blob, out){
   if (!r.ok) return say(out, errText(j), "err");
   say(out, ""); gotNumber(j.id_number, j.fields);
 }
-
-/* ---------- language ---------- */
-function paint(){
-  const t = T[L]; document.documentElement.lang = L; document.documentElement.dir = L === "ar" ? "rtl" : "ltr"; $("lang").value = L; document.title = t.title;
-  const set = (id, k) => $(id).textContent = t[k];
-  ["brand","back","title","sub","phTitle","phText","newQr","scTitle","scHint","altTitle","manLbl","smTitle","smCap","cfTitle","cfText","cfGo","cfBack","fldTitle","fnProfile","fnTitle","fnText","fnSoon","fnBack"].forEach(k => set(k, k));
-  $("uploadBtn").textContent = t.upload; $("manualGo").textContent = t.manGo; $("orTxt").textContent = t.or; $("snap").textContent = stream ? t.snapCam : t.snap;
-  $("lanWarn").textContent = t.lan; $("phState").textContent = scan && scan.done ? t.got : t.waiting;
-  $("steps").replaceChildren(...t.steps.map((s, i) => { const li = document.createElement("li"); li.textContent = s; li.className = i + 1 === step ? "on" : i + 1 < step ? "done" : ""; return li; }));
+function startReading(){
+  show("step1");
+  if (isMobile) { $("uploadRow").hidden = true; $("orTxt").hidden = true; $("phoneCard").hidden = true; startScanner(); }
+  else { $("phoneCard").hidden = false; $("uploadRow").hidden = false; $("orTxt").hidden = false; newCode(); }
 }
-$("lang").onchange = e => { L = e.target.value; localStorage.setItem("ge_lang", L); paint(); document.querySelectorAll("#fields label").forEach(l => l.textContent = T[L].fl[l.dataset.k]); };
-$("back").setAttribute("href", "/app#id-renewal");
-
-/* ---------- step control ---------- */
-function show(n){ step = n; $("step1").hidden = n !== 1; $("step2").hidden = n !== 2; $("step3").hidden = n !== 3; stopAll(n === 1); paint(); window.scrollTo(0, 0); }
-function stopAll(keepPhone){ clearInterval(poll); clearInterval(tick); if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } if (!keepPhone) scan = null; }
-function gotNumber(num, fields){
-  current = fmt(num); cardFields = fields || {}; $("confirmNum").value = current; say("cfMsg", "");
-  $("fields").replaceChildren(...FIELD_KEYS.map(k => { const w = document.createElement("div"), l = document.createElement("label"), i = document.createElement("input");
-    i.id = "f_" + k; l.htmlFor = i.id; l.dataset.k = k; l.textContent = T[L].fl[k]; i.value = cardFields[k] || ""; i.maxLength = 80;
-    if (DATE_KEYS.includes(k)) { i.type = "date"; i.min = "1900-01-01"; i.max = "2200-12-31"; } w.append(l, i); return w; }));
-  show(2); $("confirmNum").focus(); }
-
-/* ---------- desktop: phone handoff by QR ---------- */
 async function newCode(){
   clearInterval(poll); clearInterval(tick); say("upMsg", "");
   const r = await fetch("/api/id/scan/new", { method:"POST" });
@@ -226,7 +356,7 @@ async function newCode(){
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { $("phState").textContent = errText(j); return; }
   scan = { token:j.token, done:false, left:j.expires_in };
-  $("qr").src = j.qr; $("qrUrl").textContent = j.url; $("lanWarn").hidden = j.reachable; $("newQr").disabled = false; paint();
+  $("qr").src = j.qr; $("qrUrl").textContent = j.url; $("lanWarn").hidden = j.reachable; paint();
   poll = setInterval(async () => {
     const s = await fetch("/api/id/scan/" + encodeURIComponent(j.token) + "/status");
     if (s.status === 404) { clearInterval(poll); $("phState").textContent = T[L].expires; return; }
@@ -236,16 +366,12 @@ async function newCode(){
   tick = setInterval(() => { if (--scan.left <= 0) { clearInterval(tick); clearInterval(poll); $("phState").textContent = T[L].expires; } }, 1000);
 }
 $("newQr").onclick = newCode;
-
-/* ---------- mobile: scanner opens automatically ---------- */
 async function startScanner(){
-  $("scanCard").hidden = false; $("snap").className = "big"; $("snap").textContent = T[L].snap;
-  // A live viewfinder needs a secure page (https or localhost). Otherwise use the phone's camera app.
-  if (window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:"environment" }, width:{ ideal:1920 } }, audio:false });
-      $("cam").srcObject = stream; await $("cam").play(); $("scanBox").hidden = false; $("snap").textContent = T[L].snapCam; return;
-    } catch (e) { say("scMsg", T[L].camDenied, "err"); }
+  $("scanCard").hidden = false; $("snap").textContent = T[L].snap;
+  if (window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {   // a live viewfinder needs https or localhost
+    try { stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:"environment" }, width:{ ideal:1920 } }, audio:false });
+      $("cam").srcObject = stream; await $("cam").play(); $("scanBox").hidden = false; $("snap").textContent = T[L].snapCam; return; }
+    catch (e) { say("scMsg", T[L].camDenied, "err"); }
   }
   $("camFile").click();   // some browsers allow this without a tap; the big button below always works
 }
@@ -257,35 +383,165 @@ $("snap").onclick = async () => {
   await readImage(blob, "scMsg"); $("snap").disabled = false;
 };
 $("camFile").onchange = async () => { const f = $("camFile").files[0]; if (!f) return; await readImage(await shrink(f), "scMsg"); $("camFile").value = ""; };
-
-/* ---------- upload and manual entry (all devices) ---------- */
 $("uploadBtn").onclick = () => $("upFile").click();
 $("upFile").onchange = async () => { const f = $("upFile").files[0]; if (!f) return; await readImage(await shrink(f), "upMsg"); $("upFile").value = ""; };
 $("manual").oninput = e => { e.target.value = fmt(e.target.value); say("manMsg", ""); };
 $("manualGo").onclick = () => valid($("manual").value) ? gotNumber($("manual").value, {}) : say("manMsg", T[L].e.invalid_id, "err");
 $("manual").onkeydown = e => { if (e.key === "Enter") $("manualGo").click(); };
 
-/* ---------- confirm ---------- */
+/* ---------- 1c: confirm and save to the account ---------- */
+function gotNumber(num, fields){
+  cardFields = fields || {}; $("confirmNum").value = fmt(num); say("cfMsg", "");
+  $("fields").replaceChildren(...FIELD_KEYS.map(k => { const w = document.createElement("div"), l = document.createElement("label"), i = document.createElement("input");
+    i.id = "f_" + k; l.htmlFor = i.id; l.dataset.k = k; l.textContent = T[L].fl[k]; i.value = cardFields[k] || ""; i.maxLength = 80;
+    if (DATE_KEYS.includes(k)) { i.type = "date"; i.min = "1900-01-01"; i.max = "2200-12-31"; } w.append(l, i); return w; }));
+  show("stepConfirm"); $("confirmNum").focus();
+}
 $("confirmNum").oninput = e => { e.target.value = fmt(e.target.value); say("cfMsg", ""); };
-$("cfBack").onclick = () => { show(1); if (!isMobile) newCode(); };
+$("cfBack").onclick = () => startReading();
 $("cfGo").onclick = async () => {
   if (!valid($("confirmNum").value)) return say("cfMsg", T[L].e.invalid_id, "err");
-  const r = await fetch("/api/id/confirm", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ id_number:$("confirmNum").value, token:scan && scan.token, fields:Object.fromEntries(FIELD_KEYS.map(k => [k, $("f_" + k).value.trim()]).filter(x => x[1])) }) });
+  const fields = Object.fromEntries(FIELD_KEYS.map(k => [k, $("f_" + k).value.trim()]).filter(x => x[1]));
+  const r = await fetch("/api/id/confirm", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ id_number:$("confirmNum").value, token:scan && scan.token, fields }) });
   if (r.status === 401) return location.href = "/login";
   const j = await r.json().catch(() => ({}));
   if (!r.ok) return say("cfMsg", errText(j), "err");
-  $("fnNum").textContent = j.masked; show(3);
+  await loadContext(); prefillForm(); show("stepForm");
 };
 
-/* ---------- start ---------- */
-(async function init(){
-  const me = await fetch("/api/auth/me"); if (!me.ok) return location.href = "/login";
-  if (isMobile) {
-    // Phone: no QR. The scanner opens straight away; upload and typing stay as fallbacks.
-    $("uploadRow").hidden = true; $("orTxt").hidden = true; paint(); startScanner();
-  } else {
-    $("phoneCard").hidden = false; $("uploadRow").hidden = false; $("orTxt").hidden = false; paint(); newCode();
+/* ---------- 2: the application form ---------- */
+const val = id => $(id).value.trim();
+function prefillForm(){
+  const t = T[L], id = ctx.id || {};
+  if (!val("f_full_name")) $("f_full_name").value = id.id_full_name || (ctx.first_name + " " + ctx.last_name).trim();
+  $("dobWrap").hidden = !!id.date_of_birth;
+  if (!val("f_email")) $("f_email").value = ctx.email || "";
+  if (!val("f_mobile")) $("f_mobile").value = ctx.mobile || "";
+  $("f_pp_exp").min = iso(addMonths(new Date(), 3)); $("f_visa_exp").min = iso(new Date());
+  photoOk = photoOk || ctx.photo;
+  updateVis();
+}
+function sponsorKey(){ return $("f_res").value === "resident" ? $("f_sponsor").value : ""; }
+function updateVis(){
+  const t = T[L], res = $("f_res").value, sp = sponsorKey();
+  $("resBlock").hidden = res !== "resident";
+  $("refWrap").hidden = !sp; if (sp) $("lRef").textContent = t.ref[sp];
+  $("courierBlock").hidden = (document.querySelector("input[name=dm]:checked") || {}).value !== "courier";
+  const age = ageOf((ctx && ctx.id && ctx.id.date_of_birth) || $("f_dob").value);
+  $("bioBlock").hidden = age !== null && age < 15;
+  const docs = [t.d.card]; if (sp) docs.push(...(sp === "family" ? [t.d.family] : [t.d[sp]])); else if (res) docs.push(t.d.other);
+  $("docsList").replaceChildren(...docs.map(x => { const li = document.createElement("li"); li.textContent = x; return li; }));
+}
+function ppHint(){
+  const v = $("f_pp_exp").value, h = $("ppHint"); if (!v) return h.textContent = "";
+  const ok = new Date(v) >= addMonths(new Date(), 3); h.textContent = ok ? T[L].ppOk : T[L].ppSoon; h.style.color = ok ? "#166534" : "#b91c1c";
+}
+["f_res","f_sponsor","f_dob"].forEach(id => $(id).addEventListener("change", updateVis));
+document.querySelectorAll("input[name=dm]").forEach(r => r.addEventListener("change", updateVis));
+$("f_pp_exp").addEventListener("change", ppHint);
+
+$("photoBtn").onclick = () => $("photoFile").click();
+$("photoFile").onchange = async () => {
+  const f = $("photoFile").files[0]; if (!f) return; say("photoMsg", T[L].photoBusy);
+  try {
+    const blob = await shrink(f, 1200, 0.9), fd = new FormData(); fd.append("image", blob, "photo.jpg");
+    const r = await fetch("/api/id/renewal/photo", { method:"POST", body:fd }), j = await r.json().catch(() => ({}));
+    if (!r.ok) return say("photoMsg", errText(j), "err");
+    if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = URL.createObjectURL(blob); $("photoPrev").src = photoUrl; $("photoPrev").hidden = false;
+    photoOk = true; say("photoMsg", T[L].photoOk, "okc"); $("fe_photo").textContent = ""; $("photoBtn").textContent = T[L].photoRe;
+  } catch (e) { say("photoMsg", T[L].e.bad_image, "err"); }
+  $("photoFile").value = "";
+};
+
+function collect(){
+  const dm = (document.querySelector("input[name=dm]:checked") || {}).value || "", res = $("f_res").value, sp = sponsorKey();
+  return { full_name:val("f_full_name"), date_of_birth:(ctx.id && ctx.id.date_of_birth) || val("f_dob"), passport_number:val("f_pp_no").toUpperCase().replace(/\s/g, ""), passport_expiry:val("f_pp_exp"),
+    residency_status:res, visa_number:val("f_visa_no"), visa_expiry:val("f_visa_exp"), sponsor_type:sp, sponsor_ref:val("f_sponsor_ref"),
+    mobile:val("f_mobile"), email:val("f_email"), delivery_method:dm, delivery_emirate:$("f_emirate").value, delivery_address:val("f_addr"),
+    ack_biometrics:$("ack_bio").checked, ack_documents:$("ack_docs").checked };
+}
+function checkForm(f){
+  const bad = {}, today = iso(new Date()), min3 = iso(addMonths(new Date(), 3));
+  if (!f.full_name) bad.full_name = "required";
+  if (!f.date_of_birth) bad.date_of_birth = "required";
+  if (!/^[A-Z0-9]{6,12}$/.test(f.passport_number)) bad.passport_number = "invalid";
+  if (!f.passport_expiry) bad.passport_expiry = "required"; else if (f.passport_expiry < min3) bad.passport_expiry = "too_soon";
+  if (!f.residency_status) bad.residency_status = "required";
+  if (f.residency_status === "resident") {
+    if (!/^[0-9\/\-]{6,25}$/.test(f.visa_number)) bad.visa_number = "invalid";
+    if (!f.visa_expiry) bad.visa_expiry = "required"; else if (f.visa_expiry < today) bad.visa_expiry = "expired";
+    if (!f.sponsor_type) bad.sponsor_type = "required";
+    else if (f.sponsor_type === "family") { if (!valid(f.sponsor_ref)) bad.sponsor_ref = "invalid"; }
+    else if (!/^[\w .\/\-\u0600-\u06FF]{3,40}$/.test(f.sponsor_ref)) bad.sponsor_ref = "invalid";
   }
+  if (!photoOk) bad.photo = "required";
+  if (!/^(?:\+?971|0)?5\d{8}$/.test(f.mobile.replace(/[\s\-()]/g, ""))) bad.mobile = "bad_phone";
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(f.email)) bad.email = "bad_email";
+  if (!f.delivery_method) bad.delivery_method = "required";
+  if (f.delivery_method === "courier") { if (!f.delivery_emirate) bad.delivery_emirate = "required"; if (f.delivery_address.length < 5) bad.delivery_address = "required"; }
+  const age = ageOf(f.date_of_birth); if ((age === null || age >= 15) && !f.ack_biometrics) bad.ack_biometrics = "required";
+  if (!f.ack_documents) bad.ack_documents = "required";
+  return bad;
+}
+function showErrors(bad){
+  document.querySelectorAll(".fe").forEach(e => e.textContent = ""); document.querySelectorAll(".bad").forEach(e => e.classList.remove("bad"));
+  const map = { full_name:"f_full_name", date_of_birth:"f_dob", passport_number:"f_pp_no", passport_expiry:"f_pp_exp", residency_status:"f_res", visa_number:"f_visa_no", visa_expiry:"f_visa_exp",
+    sponsor_type:"f_sponsor", sponsor_ref:"f_sponsor_ref", mobile:"f_mobile", email:"f_email", delivery_emirate:"f_emirate", delivery_address:"f_addr" };
+  let first = null;
+  for (const [k, code] of Object.entries(bad)) {
+    const fe = $("fe_" + k); if (fe) fe.textContent = T[L].fe[code] || T[L].fe.invalid;
+    const inp = $(map[k] || ""); if (inp) { inp.classList.add("bad"); first = first || inp; }
+    first = first || fe;
+  }
+  say("formMsg", Object.keys(bad).length ? T[L].e.fix : "", "err");
+  if (first) first.scrollIntoView({ block:"center", behavior:"smooth" });
+}
+$("form").onsubmit = e => { e.preventDefault(); const f = collect(), bad = checkForm(f); showErrors(bad); if (!Object.keys(bad).length) { renderReview(f); show("stepReview"); } };
+
+/* ---------- 3: review and submit ---------- */
+let reviewForm = null;
+function renderReview(f){
+  f = f || reviewForm || collect(); reviewForm = f;
+  const t = T[L], dl = $("rvDl"); dl.replaceChildren();
+  addRow(dl, t.rv.name, f.full_name); addRow(dl, t.rv.id, ctx.id ? ctx.id.id_number : "", "numtxt");
+  addRow(dl, t.rv.pp, f.passport_number + " · " + f.passport_expiry, "numtxt"); addRow(dl, t.rv.status, t.res[f.residency_status]);
+  if (f.residency_status === "resident") { addRow(dl, t.rv.visa, f.visa_number + " · " + f.visa_expiry, "numtxt"); addRow(dl, t.rv.sponsor, t.sp[f.sponsor_type] + (f.sponsor_ref ? " (" + f.sponsor_ref + ")" : "")); }
+  addRow(dl, t.rv.photo, t.rv.uploaded); addRow(dl, t.rv.mobile, f.mobile, "numtxt"); addRow(dl, t.rv.email, f.email, "numtxt");
+  addRow(dl, t.rv.delivery, f.delivery_method === "courier" ? t.rv.courier + ": " + (t.emirates[f.delivery_emirate] || "") + ", " + f.delivery_address : t.rv.pickup);
+}
+$("rvOk").onchange = () => { $("rvSubmit").disabled = !$("rvOk").checked; };
+$("rvEdit").onclick = () => show("stepForm");
+$("rvSubmit").onclick = async () => {
+  $("rvSubmit").disabled = true; say("rvMsg", "");
+  const r = await fetch("/api/id/renewal/submit", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ form:reviewForm }) });
+  if (r.status === 401) return location.href = "/login";
+  const j = await r.json().catch(() => ({}));
+  if (r.ok) { renderDone(j); return show("stepDone"); }
+  if (r.status === 409) { renderDone({ application_id:j.application_id, already:true }); return show("stepDone"); }
+  if (j.error === "validation") { show("stepForm"); return showErrors(j.fields); }
+  $("rvSubmit").disabled = false; say("rvMsg", errText(j), "err");
+};
+
+/* ---------- 4: submitted ---------- */
+let doneInfo = null;
+function renderDone(j){
+  doneInfo = j; const t = T[L];
+  $("dnTitle").textContent = j.already ? t.dnAlready : t.dnTitle; $("dnText").textContent = t.dnText; $("dnId").textContent = j.application_id || "";
+  $("dnMeta").textContent = t.dnMeta.replace("{fee}", j.fee || (ctx && ctx.fee) || "").replace("{days}", j.timeline_days || (ctx && ctx.timeline_days) || "");
+  const age = ageOf((ctx && ctx.id && ctx.id.date_of_birth) || (reviewForm && reviewForm.date_of_birth)); $("dnBio").hidden = age !== null && age < 15;
+}
+
+/* ---------- start ---------- */
+async function loadContext(){
+  const r = await fetch("/api/id/renewal/context"); if (r.status === 401) { location.href = "/login"; return false; }
+  ctx = await r.json(); return true;
+}
+(async function init(){
+  paint();
+  if (!(await loadContext())) return;
+  if (ctx.application) { renderDone({ application_id:ctx.application.application_id, already:true }); return show("stepDone"); }
+  if (ctx.has_id) { show("onFile"); if (location.hash === "#form") { prefillForm(); show("stepForm"); } }
+  else startReading();
 })();
 window.addEventListener("pagehide", () => stopAll(false));
 </script>

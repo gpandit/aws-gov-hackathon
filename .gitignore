@@ -18,3 +18,5 @@ cdk.out/
 node_modules/
 .DS_Store
 AgentCoreProject/agentcore/.cli/
+web/fines_demo.db
+web/outbox/

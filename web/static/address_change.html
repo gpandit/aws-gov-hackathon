@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Address change</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family:"Dubai"; font-weight:400; src:url(/static/fonts/DubaiRegular.woff2) format("woff2"); font-display:swap; }
+  @font-face { font-family:"Dubai"; font-weight:500; src:url(/static/fonts/DubaiMedium.woff2) format("woff2"); font-display:swap; }
+  @font-face { font-family:"Dubai"; font-weight:700; src:url(/static/fonts/DubaiBold.woff2) format("woff2"); font-display:swap; }
+  :root { --pri:#006A67; --dark:#003735; --bg:#f4f7f7; --green:#15803d; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; font:400 16px/1.6 "Dubai", system-ui, sans-serif; background:var(--bg); color:#1b1f23; }
+  :focus-visible { outline:3px solid #fbbf24; outline-offset:2px; border-radius:6px; }
+  header { height:56px; background:var(--pri); color:#fff; padding:0 16px; display:flex; align-items:center; gap:12px; }
+  .home { display:flex; align-items:center; gap:10px; color:#fff; text-decoration:none; flex:1; min-width:0; font-weight:700; }
+  .home img { width:34px; height:34px; } .home span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header select { font:inherit; padding:4px 8px; border-radius:6px; border:0; }
+  main { max-width:640px; margin:0 auto; padding:24px 16px 48px; }
+  .crumb { color:var(--pri); text-decoration:none; font-weight:500; } .crumb:hover { text-decoration:underline; }
+  h1 { margin:8px 0 4px; font-size:28px; color:var(--dark); } .sub { margin:0 0 18px; color:#475569; }
+  .card { background:#fff; border-radius:14px; padding:24px; box-shadow:0 1px 4px #0002; margin-bottom:16px; }
+  .card h2 { margin:0 0 10px; font-size:20px; color:var(--dark); }
+  .cur { padding:12px 14px; background:#f0fdf4; border:2px solid var(--green); border-radius:10px; font-weight:500; }
+  .cur small { display:block; color:#64748b; font-weight:400; }
+  .field { margin-top:16px; } label { display:block; font-weight:600; font-size:14px; margin-bottom:4px; }
+  input[type=text], select { width:100%; padding:11px 12px; font:inherit; border:2px solid #94a3b8; border-radius:8px; background:#fff; }
+  input[type=text]:focus, select:focus { border-color:var(--pri); outline:none; }
+  .btn { margin-top:20px; padding:13px 28px; border:0; border-radius:10px; background:var(--green); color:#fff; font:700 17px "Dubai",system-ui,sans-serif; cursor:pointer; }
+  .btn:hover { background:#166534; } .btn:disabled { opacity:.6; cursor:default; }
+  .btn.alt { background:#fff; color:var(--pri); border:2px solid var(--pri); margin-inline-start:8px; } .btn.alt:hover { background:#f0fdfa; }
+  .map { width:100%; height:300px; border:0; border-radius:10px; background:#e2e8f0; margin-top:8px; }
+  .picked { margin:12px 0 0; font-weight:600; }
+  .err { margin-top:14px; color:#b91c1c; font-weight:500; min-height:1.4em; }
+  .done { text-align:center; } .done .tick { font-size:56px; color:var(--green); line-height:1.1; }
+  .note { color:#64748b; font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="/"><img src="/static/logo.svg" alt=""><span id="brand"></span></a>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option></select>
+</header>
+<main>
+  <a class="crumb" id="back" href="/app#life-events/address-change"></a>
+  <h1 id="title"></h1><p class="sub" id="sub"></p>
+
+  <section class="card" id="curCard" hidden><h2 id="curT"></h2><div class="cur" id="cur"></div></section>
+
+  <section class="card" id="formCard">
+    <h2 id="newT"></h2>
+    <form id="f" novalidate>
+      <div class="field"><label for="line" id="lineL"></label><input id="line" type="text" maxlength="120" autocomplete="street-address" required></div>
+      <div class="field"><label for="area" id="areaL"></label><input id="area" type="text" maxlength="80" autocomplete="address-level3"></div>
+      <div class="field"><label for="emirate" id="emL"></label><select id="emirate"></select></div>
+      <button class="btn" id="show" type="submit"></button>
+      <div class="err" id="err" role="alert"></div>
+    </form>
+  </section>
+
+  <section class="card" id="mapCard" hidden>
+    <h2 id="mapT"></h2>
+    <iframe class="map" id="map" title="Google Maps" loading="lazy" referrerpolicy="no-referrer" allowfullscreen></iframe>
+    <p class="picked" id="picked"></p>
+    <p class="note" id="mapNote"></p>
+    <button class="btn" id="yes" type="button"></button><button class="btn alt" id="edit" type="button"></button>
+    <div class="err" id="err2" role="alert"></div>
+  </section>
+
+  <section class="card done" id="done" role="status" hidden>
+    <div class="tick" aria-hidden="true">✓</div><h2 id="doneT"></h2><p id="doneP"></p>
+    <a class="btn" id="doneBtn" href="/app" style="display:inline-block;text-decoration:none"></a>
+  </section>
+</main>
+<script>
+const EMS = ["Abu Dhabi","Dubai","Sharjah","Ajman","Umm Al Quwain","Ras Al Khaimah","Fujairah"];
+const EMS_AR = ["أبوظبي","دبي","الشارقة","عجمان","أم القيوين","رأس الخيمة","الفجيرة"];
+const T = {
+  en:{brand:"Dubai Support Portal", back:"← Address change", title:"Address change", sub:"Placeholder: update the address registered on your profile.",
+      curT:"Your current address", noCur:"No address is saved in your profile yet.", saved:"Saved on",
+      newT:"Your new address", lineL:"Building, street and unit", areaL:"Area or community (optional)", emL:"Emirate", show:"Show on map",
+      mapT:"Is this the right place?", mapNote:"The map is a preview from Google Maps. Check that the pin is on your building.", yes:"Yes, this is my address", edit:"Edit address",
+      needLine:"Enter the building and street.", saveFail:"Could not save the address. Please try again.",
+      doneT:"Address updated", doneP:"Your new address is now on your profile:", doneBtn:"Back to my services"},
+  ar:{brand:"بوابة دبي للدعم", back:"→ تغيير العنوان", title:"تغيير العنوان", sub:"نص تجريبي: حدّث العنوان المسجل في ملفك الشخصي.",
+      curT:"عنوانك الحالي", noCur:"لا يوجد عنوان محفوظ في ملفك الشخصي بعد.", saved:"تاريخ الحفظ",
+      newT:"عنوانك الجديد", lineL:"المبنى والشارع والوحدة", areaL:"المنطقة أو الحي (اختياري)", emL:"الإمارة", show:"عرض على الخريطة",
+      mapT:"هل هذا هو المكان الصحيح؟", mapNote:"الخريطة معاينة من خرائط جوجل. تأكد أن الدبوس على مبناك.", yes:"نعم، هذا هو عنواني", edit:"تعديل العنوان",
+      needLine:"أدخل المبنى والشارع.", saveFail:"تعذر حفظ العنوان. حاول مرة أخرى.",
+      doneT:"تم تحديث العنوان", doneP:"عنوانك الجديد محفوظ الآن في ملفك الشخصي:", doneBtn:"العودة إلى خدماتي"}
+};
+const $ = id => document.getElementById(id);
+let L = localStorage.getItem("ge_lang") || "en", CUR = null, PENDING = null, SAVED = null;
+const emName = e => L === "ar" ? EMS_AR[EMS.indexOf(e)] || e : e;
+const fmt = a => [a.line, a.area, emName(a.emirate), L === "ar" ? "الإمارات العربية المتحدة" : "United Arab Emirates"].filter(Boolean).join(", ");
+function paint(){
+  const t = T[L]; document.documentElement.lang = L; document.documentElement.dir = L === "ar" ? "rtl" : "ltr"; $("lang").value = L; document.title = t.title;
+  for (const [id, k] of [["brand","brand"],["back","back"],["title","title"],["sub","sub"],["curT","curT"],["newT","newT"],["lineL","lineL"],["areaL","areaL"],["emL","emL"],
+    ["show","show"],["mapT","mapT"],["mapNote","mapNote"],["yes","yes"],["edit","edit"],["doneT","doneT"],["doneP","doneP"],["doneBtn","doneBtn"]]) $(id).textContent = t[k];
+  const sel = $("emirate"), v = sel.value || "Dubai"; sel.replaceChildren();
+  EMS.forEach((e, i) => { const o = document.createElement("option"); o.value = e; o.textContent = L === "ar" ? EMS_AR[i] : e; sel.append(o); }); sel.value = v;
+  $("curCard").hidden = SAVED !== null && !CUR;
+  const cur = $("cur"); cur.replaceChildren();
+  if (CUR) { cur.append(fmt(CUR)); if (CUR.saved_at) { const s = document.createElement("small"); s.textContent = t.saved + ": " + new Date(CUR.saved_at * 1000).toLocaleDateString(L === "ar" ? "ar-AE" : "en-GB"); cur.append(s); } }
+  else cur.textContent = t.noCur;
+  if (PENDING) $("picked").textContent = fmt(PENDING);
+  if (SAVED) $("doneP").textContent = t.doneP + " " + fmt(SAVED);
+}
+$("lang").onchange = e => { L = e.target.value; localStorage.setItem("ge_lang", L); paint(); };
+$("f").onsubmit = e => {
+  e.preventDefault(); $("err").textContent = "";
+  const line = $("line").value.trim(); if (line.length < 3) { $("err").textContent = T[L].needLine; $("line").focus(); return; }
+  PENDING = { line, area: $("area").value.trim(), emirate: $("emirate").value };
+  const q = [PENDING.line, PENDING.area, PENDING.emirate, "United Arab Emirates"].filter(Boolean).join(", ");
+  $("map").src = "https://maps.google.com/maps?q=" + encodeURIComponent(q) + "&hl=" + L + "&z=16&output=embed";
+  $("formCard").hidden = true; $("mapCard").hidden = false; $("err2").textContent = ""; paint(); $("yes").focus();
+};
+$("edit").onclick = () => { $("mapCard").hidden = true; $("formCard").hidden = false; $("map").removeAttribute("src"); $("line").focus(); };
+$("yes").onclick = async () => {
+  $("yes").disabled = true; $("err2").textContent = "";
+  try {
+    const r = await fetch("/api/address", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ ...PENDING, confirmed:true }) });
+    if (r.status === 401) return location.href = "/login";
+    const j = await r.json(); if (!r.ok) throw 0;
+    SAVED = j.address; $("mapCard").hidden = true; $("curCard").hidden = true; $("done").hidden = false; $("map").removeAttribute("src"); paint();
+  } catch { $("err2").textContent = T[L].saveFail; }
+  $("yes").disabled = false;
+};
+(async () => { const r = await fetch("/api/address"); if (!r.ok) return location.href = "/login"; CUR = (await r.json()).address; paint(); })();
+paint();
+</script>
+</body>
+</html>

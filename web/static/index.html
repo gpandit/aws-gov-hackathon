@@ -35,6 +35,14 @@
   .startbtn { display:inline-block; margin-top:24px; padding:13px 34px; border:0; border-radius:10px; background:#15803d; color:#fff; font:700 17px "Dubai",system-ui,sans-serif; text-decoration:none; cursor:pointer; }
   .startbtn:hover { background:#166534; }
   .startbtn:focus-visible { outline:3px solid #fbbf24; outline-offset:2px; }
+  .back { display:inline-block; margin-bottom:10px; color:var(--pri); text-decoration:none; font-weight:500; } .back:hover { text-decoration:underline; }
+  .grp { margin:22px 0 8px; font-size:16px; color:var(--pri); }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; }
+  .evt { display:block; background:#fff; border:2px solid #e2e8f0; border-radius:12px; padding:14px; text-decoration:none; color:inherit; }
+  .evt:hover, .evt:focus-visible { border-color:var(--pri); background:#F2FFFD; } .evt .e-i { font-size:28px; } .evt b { display:block; color:var(--dark); margin-top:4px; }
+  .chip { display:inline-block; margin-top:6px; padding:1px 10px; border-radius:99px; background:#D0F5F4; color:var(--dark); font-size:13px; }
+  .bundle { list-style:none; padding:0 !important; margin:0; } .bundle li { padding:8px 12px; margin:6px 0; background:#F2FFFD; border-inline-start:4px solid #21BEBA; border-radius:8px; }
+  .startbtn.off { background:#94a3b8; cursor:not-allowed; pointer-events:none; }
   .fineaction { margin:-2px 0 10px; padding:0 14px 12px; border:2px solid #15803d; border-top:0; border-radius:0 0 10px 10px; background:#f0fdf4; }
   .fineaction .startbtn { margin-top:12px; }
   .startmsg { margin-top:12px; min-height:1.6em; color:#475569; font-weight:500; }
@@ -98,13 +106,13 @@
 <script src="/static/use_cases.js"></script>
 <script>
 const T = {
-  en: { brand:"Dubai Support Portal", home:"Back to the home page", nav:"What would you like to do?", acct:"My Account", langL:"Language", profile:"My profile", out:"Sign out",
+  en: { brand:"Dubai Support Portal", home:"Back to the home page", nav:"What would you like to do?", acct:"My Account", langL:"Language", profile:"My profile", lifeBack:"← Life Events", bundle:"Services bundled together", programme:"Programme", startSoon:"Start Service (coming soon)", out:"Sign out",
         ver:"✓ Email verified", unver:"Email not verified", menu:"Menu",
         welcomeT:"Welcome", welcomeP:"Choose a service from the menu to see what you can do.",
         docs:"Documents you need", steps:"How it works", fee:"Fee", days:"Processing time", unit:"days",
         start:"Start Service", fineTitle:"Select the fine you want to pay", fineNone:"No fine selected.", fineSel:"Selected fine: ",
         startMsg:"Placeholder: this service is not available yet.", varies:"Varies" },
-  ar: { brand:"بوابة دبي للدعم", home:"العودة إلى الصفحة الرئيسية", nav:"ماذا تريد أن تفعل؟", acct:"حسابي", langL:"اللغة", profile:"ملفي الشخصي", out:"تسجيل الخروج",
+  ar: { brand:"بوابة دبي للدعم", home:"العودة إلى الصفحة الرئيسية", nav:"ماذا تريد أن تفعل؟", acct:"حسابي", langL:"اللغة", profile:"ملفي الشخصي", lifeBack:"→ أحداث الحياة", bundle:"الخدمات المجمّعة معاً", programme:"البرنامج", startSoon:"ابدأ الخدمة (قريباً)", out:"تسجيل الخروج",
         ver:"✓ البريد موثّق", unver:"البريد غير موثّق", menu:"القائمة",
         welcomeT:"مرحباً", welcomeP:"اختر خدمة من القائمة لمعرفة ما يمكنك فعله.",
         docs:"المستندات المطلوبة", steps:"كيف تتم الخدمة", fee:"الرسوم", days:"مدة المعالجة", unit:"أيام",
@@ -117,7 +125,9 @@ const $ = id => document.getElementById(id);
 let ME = null, FINE = null, CAT = null, L = localStorage.getItem("ge_lang") || "en";
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 
-function currentId(){ return decodeURIComponent(location.hash.slice(1)); }
+function parts(){ return decodeURIComponent(location.hash.slice(1)).split("/"); }
+function currentId(){ return parts()[0]; }
+function subId(){ return parts()[1] || ""; }
 
 function renderMenu(){
   const t = T[L], cur = currentId();
@@ -129,8 +139,45 @@ function renderMenu(){
     return a;
   }));
 }
+function renderHub(u){
+  const t = T[L], c = $("content"), sub = LIFE_EVENTS.find(e => e.id === subId() && !e.ref);
+  const p = el("section", null, "panel");
+  if (sub) {                                   // one life event: show what is bundled
+    const d = sub[L], back = el("a", t.lifeBack, "back"); back.href = "#" + u.id;
+    p.append(back, el("h2", sub.icon + " " + d.name));
+    if (d.dept) p.append(el("div", d.dept, "dept"));
+    if (sub.programme) p.append(el("span", t.programme + ": " + sub.programme, "chip"));
+    p.append(el("p", d.summary));
+    const facts = el("div", null, "facts");
+    if (sub.fee != null) { const f = el("div", null, "fact"); f.append(el("b", String(sub.fee)), t.fee); facts.append(f); }
+    if (sub.days != null) { const f = el("div", null, "fact"); f.append(el("b", sub.days + " " + t.unit), t.days); facts.append(f); }
+    if (facts.children.length) p.append(facts);
+    if (sub.docs && sub.docs.length) { const docs = el("ul"); sub.docs.forEach(x => docs.append(el("li", L === "ar" ? (DOC_AR[x] || x) : x))); p.append(el("h3", t.docs), docs); }
+    if (d.bundle) { const list = el("ul", null, "bundle"); d.bundle.forEach(x => list.append(el("li", x))); p.append(el("h3", t.bundle), list); }
+    if (d.steps) { const steps = el("ol"); d.steps.forEach(x => steps.append(el("li", x))); p.append(el("h3", t.steps), steps); }
+    if (sub.start) { const b = el("a", t.start, "startbtn"); b.href = sub.start; p.append(b); }
+    else p.append(el("a", t.startSoon, "startbtn off"));
+    return c.replaceChildren(p);
+  }
+  p.append(el("h2", u.icon + " " + u[L].name), el("div", u[L].dept, "dept"), el("p", u[L].summary));
+  for (const g of u.groups) {
+    p.append(el("h3", g[L], "grp"));
+    const grid = el("div", null, "cards");
+    LIFE_EVENTS.filter(e => e.group === g.id).forEach(e => {
+      const target = e.ref ? USE_CASES.find(x => x.id === e.ref) : null, d = target ? target[L] : e[L];
+      const a = el("a", null, "evt"); a.href = "#" + (e.ref ? encodeURIComponent(e.ref) : u.id + "/" + e.id);
+      a.append(el("span", e.ref ? target.icon : e.icon, "e-i"), el("b", d.name));
+      if (e.programme) a.append(el("span", e.programme, "chip"));
+      grid.append(a);
+    });
+    p.append(grid);
+  }
+  c.replaceChildren(p);
+}
 function renderContent(){
   const t = T[L], u = USE_CASES.find(x => x.id === currentId()), c = $("content");
+  if (currentId() === "address-change") { location.replace("#life-events/address-change"); return; }   // old links
+  if (u && u.type === "hub") return renderHub(u);
   if (!u) {
     const w = el("div", null, "panel welcome");
     w.append(el("h2", t.welcomeT + (ME ? ", " + ME.first_name : "")), el("p", t.welcomeP));
@@ -159,11 +206,10 @@ function fineList(u){
   const t = T[L], box = el("div");
   box.append(el("h3", t.fineTitle));
   const buttons = [];
-  // One Start Service block that moves to sit directly under whichever fine is selected.
-  const action = el("div", null, "fineaction"), go = el("button", t.start, "startbtn"), msg = el("div", null, "startmsg");
-  go.type = "button"; msg.setAttribute("role", "status");
-  go.onclick = () => { msg.textContent = t.startMsg + " " + t.fineSel + FINE.name; };
-  action.append(go, msg);
+  // One Start Service link that moves to sit directly under whichever fine is selected. It opens the fine's own page.
+  const action = el("div", null, "fineaction"), go = el("a", t.start, "startbtn");
+  go.href = "#"; action.append(go);
+  if (FINE) go.href = "/service/fines?fine=" + encodeURIComponent(FINE.id);
   u.fineGroups.forEach((g, gi) => {
     const grp = el("div", null, "fgroup"), open = CAT === gi;
     const head = el("button", null, "cat"); head.type = "button"; head.setAttribute("aria-expanded", String(open));
@@ -178,7 +224,7 @@ function fineList(u){
         left.append(el("div", f.n[L], "fn")); if (f.d[L]) left.append(el("div", f.d[L], "fd"));
         b.append(left, el("span", f.a[L], "fa"));
         b.onclick = () => {
-          FINE = { id: f.id, name: f.n[L] }; msg.textContent = "";
+          FINE = { id: f.id, name: f.n[L] }; go.href = "/service/fines?fine=" + encodeURIComponent(f.id);
           buttons.forEach(x => x.setAttribute("aria-pressed", String(x === b)));
           b.after(action); go.focus({ preventScroll: true });
         };

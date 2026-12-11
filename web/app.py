@@ -11,6 +11,8 @@ from pathlib import Path
 
 import boto3
 import segno
+import fines_demo
+import mailer
 from botocore.exceptions import ClientError
 from flask import Flask, jsonify, redirect, request, send_from_directory, session
 
@@ -503,6 +505,11 @@ def id_renewal_page():
     return send_from_directory("static", "id_renewal.html")
 
 
+@app.get("/service/fines")
+def fines_page():
+    if not current_user():
+        return redirect("/login")
+    return send_from_directory("static", "fines.html")
 @app.get("/scan/<token>")
 def scan_page(token):
     return send_from_directory("static", "scan.html")
@@ -632,7 +639,7 @@ def profile():
         id_info["id_number"] = mask_eid(item["emirates_id"])
         id_info["saved_at"] = int(item.get("id_saved_at", 0))
     return jsonify(first_name=u["first_name"], last_name=u["last_name"], email=u["email"],
-                   email_verified=bool(u.get("email_verified")), id=id_info)
+                   email_verified=bool(u.get("email_verified")), id=id_info, address=address_of(item))
 
 
 @app.delete("/api/profile/id")
@@ -654,5 +661,104 @@ def profile_page():
     return send_from_directory("static", "profile.html")
 
 
+EMIRATES = ("Abu Dhabi", "Dubai", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah")
+ADDR_ATTRS = ("address_line", "address_area", "address_emirate", "address_saved_at")
+def address_of(item):
+    if not item.get("address_line"):
+        return None
+    return {"line": item["address_line"], "area": item.get("address_area", ""), "emirate": item.get("address_emirate", ""),
+            "saved_at": int(item.get("address_saved_at", 0))}
+@app.get("/service/address-change")
+def address_change_page():
+    if not current_user():
+        return redirect("/login")
+    return send_from_directory("static", "address_change.html")
+@app.get("/api/address")
+def address_get():
+    u = current_user()
+    if not u:
+        return jsonify(error="not signed in"), 401
+    return jsonify(address=address_of(citizens.get_item(Key=citizen_key(u)).get("Item", {})))
+@app.post("/api/address")  # the user has seen the map and confirmed: only now is the address saved
+def address_save():
+    u = current_user()
+    if not u:
+        return jsonify(error="not signed in"), 401
+    b = body()
+    line, area, emirate = clean_text(b.get("line"), 120), clean_text(b.get("area"), 80), str(b.get("emirate") or "")
+    if len(line) < 3 or emirate not in EMIRATES or b.get("confirmed") is not True:
+        return jsonify(error="invalid_address"), 400
+    item = {"address_line": line, "address_area": area, "address_emirate": emirate, "address_saved_at": int(time.time())}
+    names = {f"#a{i}": k for i, k in enumerate(item)}
+    vals = {f":v{i}": v for i, v in enumerate(item.values())}
+    citizens.update_item(Key=citizen_key(u), ExpressionAttributeNames=names, ExpressionAttributeValues=vals,
+                         UpdateExpression="SET " + ", ".join(f"#a{i} = :v{i}" for i in range(len(item))))
+    return jsonify(ok=True, address=address_of(item))
+REF_RE = re.compile(r"^[A-Z0-9][A-Z0-9\-/]{3,29}$")
+def resolve_fine(u, b):
+    """Shared by lookup and pay: return (record, emirates_id, None) or (None, None, error response)."""
+    ref = fines_demo.normalize_ref(b.get("reference"))
+    if not REF_RE.match(ref):
+        return None, None, (jsonify(error="invalid_input"), 400)
+    if b.get("payer") == "other":
+        eid = clean_eid(b.get("emirates_id"))
+        if not eid:
+            return None, None, (jsonify(error="invalid_id"), 400)
+    elif b.get("payer") == "self":
+        try:
+            eid = citizens.get_item(Key=citizen_key(u)).get("Item", {}).get("emirates_id")
+        except ClientError:
+            eid = None
+        # Demo: with no ID saved, the reference is still accepted for the signed-in user.
+    else:
+        return None, None, (jsonify(error="invalid_input"), 400)
+    rec = fines_demo.lookup(ref, eid)
+    # One answer for "no such reference" and "reference is tied to a different ID", so IDs cannot be probed.
+    if not rec:
+        return None, None, (jsonify(error="not_found"), 404)
+    rec["reference"] = ref
+    return rec, eid, None
+@app.post("/api/fines/lookup")
+def fines_lookup():
+    """Match a fine reference number to an Emirates ID (the user's own, or one entered for someone else) and return the amount due."""
+    u = current_user()
+    if not u:
+        return jsonify(error="not signed in"), 401
+    if limited(("fines", u["sub"]), 30):
+        return jsonify(error="too_many_requests"), 429
+    rec, eid, err = resolve_fine(u, body())
+    if err:
+        return err
+    items = fines_demo.breakdown(rec)
+    return jsonify(ok=True, fine_id=rec["fine_id"], reference=rec["reference"], currency="AED", total=sum(a for _, a in items),
+                   items=[{"type": t, "amount": a} for t, a in items], emirates_id=mask_eid(eid) if eid else None,
+                   issued_on=rec["issued_on"], location=rec["location"])
+PAY_METHODS = {"apple_pay": "Apple Pay", "google_pay": "Google Pay", "card": "Credit / debit card"}
+@app.post("/api/fines/pay")
+def fines_pay():
+    """Demo payment: any method is accepted. Records the payment and emails a confirmation to the signed-in user."""
+    u = current_user()
+    if not u:
+        return jsonify(error="not signed in"), 401
+    if limited(("fines-pay", u["sub"]), 20):
+        return jsonify(error="too_many_requests"), 429
+    b = body()
+    method = b.get("method")
+    if method not in PAY_METHODS:
+        return jsonify(error="invalid_input"), 400
+    rec, eid, err = resolve_fine(u, b)  # the amount is looked up again here, never taken from the browser
+    if err:
+        return err
+    if rec["reference"].endswith("3"):  # demo rule: every reference ending in 3 is declined
+        return jsonify(error="declined"), 402
+    total = sum(a for _, a in fines_demo.breakdown(rec))
+    receipt = "RCT-" + secrets.token_hex(4).upper()
+    fines_demo.record_payment(receipt, rec["reference"], rec["fine_id"], total, eid, method, u["email"])
+    masked = mask_eid(eid) if eid else "your signed-in account"
+    status = mailer.send(u["email"], f"GovEase payment confirmation {receipt}",
+                         f"Hello {u['first_name']},\n\nYour fine payment was received.\n\nReceipt number: {receipt}\n"
+                         f"Reference number: {rec['reference']}\nFine: {rec['fine_id']}\nEmirates ID: {masked}\n"
+                         f"Amount paid: AED {total:,}\nPaid with: {PAY_METHODS[method]}\n\nThis is a demo payment. No money was taken.\n")
+    return jsonify(ok=True, receipt=receipt, total=total, currency="AED", method=method, email=u["email"], email_status=status)
 if __name__ == "__main__":
     app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 8000)))
